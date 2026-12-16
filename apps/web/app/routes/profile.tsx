@@ -46,7 +46,7 @@ export default function Profile() {
     void apiData<ProfileStats>("/users/me/stats")
       .then(setStats)
       .catch(() => undefined);
-  }, [user?.id]);
+  }, [user]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -87,7 +87,7 @@ export default function Profile() {
         </Link>
         <div className="profile-page-actions">
           <Link className="auth-back-link" to="/">Back to feed</Link>
-          <button type="button" className="profile-signout" onClick={() => void signOut().finally(() => navigate("/login"))}>
+          <button type="button" className="profile-signout" onClick={() => void signOut().then(() => navigate("/login", { replace: true })).catch((error) => { setNotice(error instanceof Error ? error.message : "Could not sign out."); setIsError(true); })}>
             Sign out
           </button>
         </div>
