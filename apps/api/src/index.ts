@@ -39,9 +39,11 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
 
   try {
     await closeSocketServer();
-    await new Promise<void>((resolve, reject) => {
-      server.close((error) => (error ? reject(error) : resolve()));
-    });
+    if (server.listening) {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
     await prisma.$disconnect();
     clearTimeout(forceExit);
     console.info("[api] Shutdown complete.");
