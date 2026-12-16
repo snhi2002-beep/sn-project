@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Route } from "./+types/login";
 import { AuthShell, PasswordToggle } from "../components/auth-shell";
 import { useAuth } from "../lib/auth-context";
@@ -15,6 +15,9 @@ export function meta({}: Route.MetaArgs) {
 export default function Login() {
   const { signIn, user, isLoading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedRedirect = searchParams.get("redirect");
+  const redirectTo = requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//") ? requestedRedirect : "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -22,7 +25,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && user) navigate("/", { replace: true });
+    if (!isLoading && user) navigate(redirectTo, { replace: true });
   }, [isLoading, user, navigate]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
