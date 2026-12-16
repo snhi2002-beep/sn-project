@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { requireRouteParam } from "../../lib/route-param.ts";
 
 import { prisma } from "../../lib/prisma.ts";
 import { listReportsSchema, updateReportSchema } from "./admin.schemas.ts";
@@ -48,7 +49,7 @@ export async function listReports(req: Request, res: Response): Promise<Response
 export async function updateReport(req: Request, res: Response): Promise<Response> {
   const input = updateReportSchema.parse(req.body);
   const report = await prisma.contentReport.update({
-    where: { id: req.params.reportId },
+    where: { id: requireRouteParam(req, "reportId") },
     data: { status: input.status },
   });
 
