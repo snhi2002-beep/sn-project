@@ -21,7 +21,7 @@ apiRouter.get("/", (_req, res) =>
 
 apiRouter.get("/health", async (_req, res) => {
   try {
-    await prisma.$queryRaw\`SELECT 1\`;
+    await prisma.$queryRaw`SELECT 1`;
     return res.status(200).json({
       success: true,
       message: "API and database are healthy.",
@@ -55,7 +55,7 @@ apiRouter.get("/hello/:name", (req, res) => {
   }
   return res.status(200).json({
     success: true,
-    data: { message: \`Hello, \${name}!\` },
+    data: { message: `Hello, ${name}!` },
   });
 });
 
@@ -70,5 +70,5 @@ apiRouter.use("/search", searchRouter);
 // Backwards-compatible starter endpoints.
 apiRouter.get("/status", (_req, res) => res.json({ ok: true }));
 apiRouter.get("/message/:name", (req, res) =>
-  res.json({ message: \`hello \${req.params.name}\` }),
+  res.json({ message: `hello ${req.params.name}` }),
 );
