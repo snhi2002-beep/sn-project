@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { CSSProperties, FormEvent, KeyboardEvent } from "react";
 
 type ChatMessage = {
   id: string;
@@ -89,7 +89,7 @@ function Avatar({
   return (
     <div
       className={"avatar chat-avatar" + (small ? " chat-avatar-small" : "")}
-      style={{ "--c": color } as React.CSSProperties}
+      style={{ "--c": color } as CSSProperties}
       aria-hidden="true"
     >
       {initials}
@@ -221,7 +221,7 @@ export function MessageCenter() {
           </header>
 
           <div className={"chat-layout" + (selectedId ? " chat-has-selection" : "")}>
-            <aside className="chat-sidebar">
+            <div className="chat-sidebar">
               <div className="chat-sidebar-heading">
                 <h3>Inbox</h3>
                 <span>{conversations.length}</span>
@@ -272,7 +272,7 @@ export function MessageCenter() {
                   <p className="chat-no-results">No conversations found.</p>
                 )}
               </div>
-            </aside>
+            </div>
 
             {selectedConversation ? (
               <section className="chat-thread" aria-label={"Chat with " + selectedConversation.name}>
