@@ -448,40 +448,44 @@ export default function Home() {
 
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
-  useEffect(() => {
-    if (!isLoading && !user) navigate("/login", { replace: true });
-  }, [isLoading, user, navigate]);
-
   const refreshFeed = useCallback(async (query = "") => {
     const page = await apiData<FeedPage>("/posts" + apiQuery({ limit: 20, q: query.trim() || undefined }));
     setPosts(page.items.map(toPost));
   }, []);
 
   useEffect(() => {
-    if (isLoading || !user?.id) return;
+    if (isLoading) return;
     let active = true;
     setLoadingFeed(true);
-    void Promise.all([
-      apiData<FeedPage>("/posts?limit=20"),
-      apiData<{ items: ApiPerson[] }>("/users/suggestions?limit=5"),
-      apiData<ProfileStats>("/users/me/stats"),
-      apiData<{ hashtags: { id: string; name: string; postCount: number }[] }>("/search/trending"),
-    ]).then(([feed, people, profileStats, trendingData]) => {
-      if (!active) return;
-      setPosts(feed.items.map(toPost));
-      setSuggestions(people.items.map((person) => toPerson(person)));
-      setStats(profileStats);
-      setTrending(trendingData.hashtags);
+    void apiData<FeedPage>("/posts?limit=50").then((feed) => {
+      if (active) setPosts(feed.items.map(toPost));
     }).catch((error) => {
-      if (active) notify(error instanceof Error ? error.message : "Could not load your feed.");
+      if (active) notify(error instanceof Error ? error.message : "Could not load the public feed.");
     }).finally(() => {
       if (active) setLoadingFeed(false);
     });
+    if (user?.id) {
+      void Promise.all([
+        apiData<{ items: ApiPerson[] }>("/users/suggestions?limit=5"),
+        apiData<ProfileStats>("/users/me/stats"),
+        apiData<{ hashtags: { id: string; name: string; postCount: number }[] }>("/search/trending"),
+      ]).then(([people, profileStats, trendingData]) => {
+        if (!active) return;
+        setSuggestions(people.items.map((person) => toPerson(person)));
+        setStats(profileStats);
+        setTrending(trendingData.hashtags);
+      }).catch((error) => {
+        if (active) notify(error instanceof Error ? error.message : "Could not load community suggestions.");
+      });
+    } else {
+      setSuggestions([]);
+      setStats(null);
+    }
     return () => { active = false; };
   }, [isLoading, user?.id, notify]);
 
   useEffect(() => {
-    if (isLoading || !user) return;
+    if (isLoading) return;
     const timer = setTimeout(() => {
       void refreshFeed(search).catch((error) => notify(error instanceof Error ? error.message : "Search failed."));
     }, 300);
@@ -524,8 +528,9 @@ export default function Home() {
   };
 
   const recordPostView = useCallback((postId: string) => {
+    if (!user?.id) return;
     void apiRequest("/posts/" + postId + "/view", { method: "POST" }).catch(() => undefined);
-  }, []);
+  }, [user?.id]);
 
   const likePost = async (postId: string, liked: boolean) => {
     try {
@@ -613,11 +618,18 @@ export default function Home() {
     }
   };
 
-  if (isLoading || !user) {
-    return <main className="profile-page"><p className="soft">Loading your Workbench account…</p></main>;
+  if (isLoading) {
+    return <main className="profile-page"><p className="soft">Loading Workbench…</p></main>;
   }
 
-  const currentPerson = toPerson(user);
+  const currentPerson: Person = user ? toPerson(user) : {
+    id: "",
+    name: "Guest",
+    initials: "G",
+    color: "var(--navy)",
+    role: "Workbench community",
+    time: "",
+  };
 
   return (
     <>
@@ -641,18 +653,24 @@ export default function Home() {
             <input id="search" type="search" placeholder="Search posts" aria-label="Search posts" value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
           <div className="top-actions">
-            <NotificationCenter />
-            <MessageCenter startConversationWith={startConversationWith} onConversationStarted={clearMessageTarget} />
-            <Link className="top-profile-link" to="/profile" title="Edit profile">
-              <Avatar initials={currentPerson.initials} color={currentPerson.color} avatarUrl={user.avatarUrl} />
-            </Link>
-            <button className="top-signout" type="button" onClick={() => void signOut().then(() => navigate("/login", { replace: true })).catch((error) => notify(error instanceof Error ? error.message : "Could not sign out."))}>Sign out</button>
+            {user ? (
+              <>
+                <NotificationCenter />
+                <MessageCenter startConversationWith={startConversationWith} onConversationStarted={clearMessageTarget} />
+                <Link className="top-profile-link" to="/profile" title="Edit profile">
+                  <Avatar initials={currentPerson.initials} color={currentPerson.color} avatarUrl={user.avatarUrl} />
+                </Link>
+                <button className="top-signout" type="button" onClick={() => void signOut().then(() => navigate("/login", { replace: true })).catch((error) => notify(error instanceof Error ? error.message : "Could not sign out."))}>Sign out</button>
+              </>
+            ) : (
+              <Link className="top-login" to="/login">Log in</Link>
+            )}
           </div>
         </div>
       </header>
 
       <div className="layout">
-        <aside className="left">
+        {user && <aside className="left">
           <div className="box">
             <div className="cover" />
             <div className="me">
@@ -670,32 +688,35 @@ export default function Home() {
               <div>Following <b>{stats?.following ?? "—"}</b></div>
             </div>
           </div>
-        </aside>
+        </aside>}
 
         <main>
-          <form className="box composer" id="composer" onSubmit={publishPost}>
-            <div className="row">
+          {user ? (
+            <Link className="create-post-prompt box" to="/create-post">
               <Avatar initials={currentPerson.initials} color={currentPerson.color} avatarUrl={user.avatarUrl} />
-              <textarea id="draft" rows={1} placeholder={"Share an update, " + user.fullName.split(" ")[0]} aria-label="Write a post" value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={10000} />
+              <span>Share something with your community…</span>
+              <b>Create post</b>
+            </Link>
+          ) : (
+            <div className="public-feed-intro box">
+              <div><h1>Ideas grow when shared.</h1><p>Explore the latest posts from the Workbench community.</p></div>
+              <Link className="top-login" to="/login">Join the conversation</Link>
             </div>
-            <div className="composer-foot">
-              <button className="primary" id="publish" type="submit" disabled={!draft.trim() || publishing}>{publishing ? "Publishing…" : "Post"}</button>
-            </div>
-          </form>
+          )}
 
           <div id="feed" style={{ display: "grid", gap: 12 }}>
             {posts.map((post) => (
               <PostCard
                 key={post.id}
                 post={post}
-                onLike={(id, liked) => void likePost(id, liked)}
-                onComment={(id, text, parentId) => void addComment(id, text, parentId)}
-                onCommentLike={likeComment}
-                onDeleteComment={deleteComment}
+                onLike={(id, liked) => { if (user) void likePost(id, liked); else navigate("/login"); }}
+                onComment={(id, text, parentId) => { if (user) void addComment(id, text, parentId); else navigate("/login"); }}
+                onCommentLike={(postId, commentId, liked) => { if (user) void likeComment(postId, commentId, liked); else navigate("/login"); }}
+                onDeleteComment={(postId, commentId) => { if (user) void deleteComment(postId, commentId); else navigate("/login"); }}
                 onCopy={copyComment}
-                onReportComment={(id) => void reportComment(id)}
-                onReshare={(postItem) => resharePost(postItem)}
-                onLoadComments={(id) => void loadComments(id)}
+                onReportComment={(id) => { if (user) void reportComment(id); else navigate("/login"); }}
+                onReshare={(postItem) => user ? resharePost(postItem) : (navigate("/login"), Promise.resolve(false))}
+                onLoadComments={(id) => { if (user) void loadComments(id); }}
                 onView={recordPostView}
                 notify={notify}
               />
@@ -706,20 +727,20 @@ export default function Home() {
         </main>
 
         <aside className="right">
-          <div className="box side">
+          {user && <div className="box side">
             <h2>People to follow</h2>
             <div id="people">
               {suggestions.map((person) => <FollowPerson key={person.id} person={person} onFollow={followPerson} onMessage={setStartConversationWith} notify={notify} />)}
               {suggestions.length === 0 && <p className="soft">You're all caught up on suggestions.</p>}
             </div>
-          </div>
+          </div>}
           <div className="box side news">
             <h2>Trending at Workbench</h2>
             {trending.length > 0 ? (
               <ol>{trending.slice(0, 5).map((tag) => <li key={tag.id}><div>#{tag.name}<span className="soft">{tag.postCount} posts</span></div></li>)}</ol>
             ) : <p className="soft">Popular topics will appear as people post.</p>}
           </div>
-          <p className="soft note">Your Workbench community feed.</p>
+          <p className="soft note">Showing the newest community posts first.</p>
         </aside>
       </div>
 
