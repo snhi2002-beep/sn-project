@@ -49,3 +49,25 @@ export const requireTrustedOrigin: RequestHandler = (req, _res, next) => {
   }
   return next();
 };
+
+export const optionalAuth: RequestHandler = async (req, _res, next) => {
+  const authorization = req.header("authorization");
+  if (!authorization?.startsWith("Bearer ")) return next();
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token) return next();
+  try {
+    const claims = await verifyAccessToken(token);
+    const user = await prisma.user.findFirst({
+      where: { id: claims.userId, deletedAt: null },
+      select: { role: true, tokenVersion: true },
+    });
+    if (user && user.tokenVersion === claims.tokenVersion) {
+      req.userId = claims.userId;
+      req.userRole = user.role;
+    }
+    return next();
+  } catch {
+    // Public feed remains readable when an optional/expired token is supplied.
+    return next();
+  }
+};
