@@ -141,3 +141,18 @@ export async function reportComment(req: Request, res: Response): Promise<Respon
     message: "Thank you. Your report has been submitted for review.",
   });
 }
+
+
+export async function reportPost(req: Request, res: Response): Promise<Response> {
+  const input = createReportSchema.parse(req.body ?? {});
+  await service.reportPost(
+    req.params.postId,
+    requireUserId(req),
+    input.reason,
+    input.details,
+  );
+  return res.status(201).json({
+    success: true,
+    message: "Thank you. Your report has been submitted for review.",
+  });
+}
