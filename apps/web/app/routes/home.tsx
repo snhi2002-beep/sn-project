@@ -303,6 +303,7 @@ function PostCard({
   const [liked, setLiked] = useState(post.isLiked);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [reshared, setReshared] = useState(false);
+  const [resharing, setResharing] = useState(false);
   const [commentText, setCommentText] = useState("");
   const cardRef = useRef<HTMLElement>(null);
 
@@ -329,6 +330,20 @@ function PostCard({
     if (!value) return;
     onComment(post.id, value);
     setCommentText("");
+  };
+
+  const handleReshare = async () => {
+    if (resharing) return;
+    if (reshared) {
+      notify("You already reshared this post.");
+      return;
+    }
+    setResharing(true);
+    try {
+      setReshared(await onReshare(post));
+    } finally {
+      setResharing(false);
+    }
   };
 
   const source = post.reshare ?? {
@@ -361,8 +376,8 @@ function PostCard({
         <button type="button" aria-expanded={commentsOpen} onClick={() => setCommentsOpen((value) => !value)}>
           <svg aria-hidden="true"><use href="#msg" /></svg><span>Comment</span>
         </button>
-        <button type="button" aria-pressed={reshared} onClick={() => { if (reshared) { notify("You already reshared this post."); return; } setReshared(true); onReshare(post); }}>
-          <svg aria-hidden="true"><use href="#reshare" /></svg><span>{reshared ? "Reshared" : "Reshare"}</span>
+        <button type="button" aria-pressed={reshared} disabled={resharing} onClick={() => void handleReshare()}>
+          <svg aria-hidden="true"><use href="#reshare" /></svg><span>{resharing ? "Sharing…" : reshared ? "Reshared" : "Reshare"}</span>
         </button>
       </div>
       <div className="comments" hidden={!commentsOpen}>
@@ -432,10 +447,13 @@ export default function Home() {
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [search, setSearch] = useState("");
   const [loadingFeed, setLoadingFeed] = useState(true);
+  const [feedError, setFeedError] = useState<string | null>(null);
   const [startConversationWith, setStartConversationWith] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
   const [toastVisible, setToastVisible] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const feedRequestId = useRef(0);
+  const searchInitialized = useRef(false);
 
   const clearMessageTarget = useCallback(() => setStartConversationWith(null), []);
 
@@ -449,23 +467,41 @@ export default function Home() {
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
   const refreshFeed = useCallback(async (query = "") => {
-    const page = await apiData<FeedPage>("/posts" + apiQuery({ limit: 50, q: query.trim() || undefined }));
-    setPosts(page.items.map(toPost));
-    setNextCursor(page.nextCursor);
+    const requestId = ++feedRequestId.current;
+    setLoadingFeed(true);
+    setFeedError(null);
+    try {
+      const page = await apiData<FeedPage>("/posts" + apiQuery({ limit: 50, q: query.trim() || undefined }));
+      if (requestId !== feedRequestId.current) return;
+      setPosts(page.items.map(toPost));
+      setNextCursor(page.nextCursor);
+    } catch (error) {
+      if (requestId === feedRequestId.current) {
+        setFeedError(error instanceof Error ? error.message : "Could not load posts.");
+      }
+      throw error;
+    } finally {
+      if (requestId === feedRequestId.current) setLoadingFeed(false);
+    }
   }, []);
 
   const loadMorePosts = async () => {
     if (!nextCursor || loadingMore) return;
+    const requestId = feedRequestId.current;
     setLoadingMore(true);
+    setFeedError(null);
     try {
       const page = await apiData<FeedPage>("/posts" + apiQuery({ limit: 50, cursor: nextCursor, q: search.trim() || undefined }));
+      if (requestId !== feedRequestId.current) return;
       setPosts((current) => {
         const existing = new Set(current.map((post) => post.id));
         return [...current, ...page.items.filter((post) => !existing.has(post.id)).map(toPost)];
       });
       setNextCursor(page.nextCursor);
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Could not load older posts.");
+      if (requestId === feedRequestId.current) {
+        setFeedError(error instanceof Error ? error.message : "Could not load older posts.");
+      }
     } finally {
       setLoadingMore(false);
     }
@@ -474,17 +510,7 @@ export default function Home() {
   useEffect(() => {
     if (isLoading) return;
     let active = true;
-    setLoadingFeed(true);
-    void apiData<FeedPage>("/posts?limit=50").then((feed) => {
-      if (active) {
-        setPosts(feed.items.map(toPost));
-        setNextCursor(feed.nextCursor);
-      }
-    }).catch((error) => {
-      if (active) notify(error instanceof Error ? error.message : "Could not load the public feed.");
-    }).finally(() => {
-      if (active) setLoadingFeed(false);
-    });
+    void refreshFeed().catch(() => undefined);
     if (user?.id) {
       void Promise.all([
         apiData<{ items: ApiPerson[] }>("/users/suggestions?limit=5"),
@@ -501,17 +527,22 @@ export default function Home() {
     } else {
       setSuggestions([]);
       setStats(null);
+      setTrending([]);
     }
     return () => { active = false; };
-  }, [isLoading, user?.id, notify]);
+  }, [isLoading, user?.id, refreshFeed, notify]);
 
   useEffect(() => {
     if (isLoading) return;
+    if (!searchInitialized.current) {
+      searchInitialized.current = true;
+      return;
+    }
     const timer = setTimeout(() => {
-      void refreshFeed(search).catch((error) => notify(error instanceof Error ? error.message : "Search failed."));
+      void refreshFeed(search).catch(() => undefined);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, isLoading, user?.id, refreshFeed, notify]);
+  }, [search, isLoading, refreshFeed]);
 
   const loadComments = useCallback(async (postId: string) => {
     try {
@@ -722,13 +753,19 @@ export default function Home() {
               />
             ))}
           </div>
+          {feedError && (
+            <div className="box feed-error" role="alert">
+              <p>{feedError}</p>
+              <button type="button" onClick={() => void refreshFeed(search).catch(() => undefined)}>Retry loading posts</button>
+            </div>
+          )}
           {nextCursor && !loadingFeed && (
             <button className="load-more-posts" type="button" onClick={() => void loadMorePosts()} disabled={loadingMore}>
               {loadingMore ? "Loading older posts…" : "Load older posts"}
             </button>
           )}
           {loadingFeed && <p className="box soft" id="empty">Loading the latest posts…</p>}
-          {!loadingFeed && posts.length === 0 && <p className="box soft" id="empty">{search ? "No posts match your search. Try another word." : "No posts yet. Share the first update with your community."}</p>}
+          {!loadingFeed && !feedError && posts.length === 0 && <p className="box soft" id="empty">{search ? "No posts match your search. Try another word." : "No posts yet. Share the first update with your community."}</p>}
         </main>
 
         <aside className="right">
