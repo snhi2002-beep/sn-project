@@ -172,10 +172,16 @@ export async function rotateRefreshToken(
   const now = new Date();
 
   if (stored.revokedAt) {
-    await prisma.refreshToken.updateMany({
-      where: { familyId: stored.familyId, revokedAt: null },
-      data: { revokedAt: now },
-    });
+    await prisma.$transaction([
+      prisma.refreshToken.updateMany({
+        where: { familyId: stored.familyId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+      prisma.user.updateMany({
+        where: { id: stored.userId },
+        data: { tokenVersion: { increment: 1 } },
+      }),
+    ]);
     throw new ApiError(401, "Session reuse was detected. Please sign in again.", "REFRESH_TOKEN_REUSE");
   }
 
@@ -214,15 +220,21 @@ export async function rotateRefreshToken(
   });
 
   if (!rotated) {
-    await prisma.refreshToken.updateMany({
-      where: { familyId: stored.familyId, revokedAt: null },
-      data: { revokedAt: now },
-    });
+    await prisma.$transaction([
+      prisma.refreshToken.updateMany({
+        where: { familyId: stored.familyId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+      prisma.user.updateMany({
+        where: { id: stored.userId },
+        data: { tokenVersion: { increment: 1 } },
+      }),
+    ]);
     throw new ApiError(401, "Session reuse was detected. Please sign in again.", "REFRESH_TOKEN_REUSE");
   }
 
   return {
-    user: (({ deletedAt: _deletedAt, ...safeUser }) => safeUser)(stored.user),
+    user: (({ deletedAt: _deletedAt, tokenVersion: _tokenVersion, ...safeUser }) => safeUser)(stored.user),
     accessToken: await createAccessToken({
       userId: stored.user.id,
       role: stored.user.role,
