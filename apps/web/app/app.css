@@ -318,3 +318,8 @@ main{display:grid;gap:12px}
   .profile-page-actions{gap:8px}
   .profile-page-actions .auth-back-link{display:none}
 }
+
+.person-actions{display:grid;gap:5px;justify-items:stretch;flex:none}
+.person-actions .follow{width:82px}
+.person-message{width:82px;padding:3px 0;border:1px solid var(--rule);border-radius:6px;color:var(--soft);font-size:12px;font-weight:600}
+.person-message:hover{border-color:var(--navy);color:var(--navy);background:var(--page)}
