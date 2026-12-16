@@ -1,8 +1,8 @@
 # Workbench API
 
-Backend-only Express 5 API for the Workbench application. It uses TypeScript, PostgreSQL, Prisma ORM 7, Argon2id, JWT access tokens, rotating refresh tokens, Socket.IO, and SMTP email.
+Express 5 API for the Workbench application, integrated with the React Router frontend in `apps/web`. It uses TypeScript, PostgreSQL, Prisma ORM 7, Argon2id, JWT access tokens, rotating refresh tokens, Socket.IO, and Gmail SMTP email.
 
-The API is intentionally independent from the React frontend. No frontend proxy or API integration is configured here.
+The frontend calls this API at `VITE_API_BASE_URL` (default: `http://localhost:3001/api/v1`). The browser sends requests with credentials, keeps access tokens in memory, and uses the API's HttpOnly refresh cookie. See [the web setup guide](../web/README.md) for the full local integration workflow.
 
 ## Runtime requirements
 
@@ -314,3 +314,19 @@ Use a dedicated test database; the suite removes its test users when it finishes
 
 
 For multiple API instances, configure a shared rate-limit store, a Socket.IO Redis adapter, and a shared online-presence store. The current local Socket.IO presence registry is in-memory and is intended for a single API instance.
+
+
+## Frontend integration
+
+The Workbench frontend is in `apps/web`. To run the integrated application locally:
+
+1. From the repository root, install dependencies and start PostgreSQL with Docker Compose.
+2. Copy `apps/api/.env.example` to `apps/api/.env` and `apps/web/.env.example` to `apps/web/.env`.
+3. Keep `FRONTEND_URL=http://localhost:5173` and `CORS_ORIGINS=http://localhost:5173` in the API environment for local development.
+4. Configure Gmail SMTP in `apps/api/.env` if password-reset delivery is required.
+5. Run `pnpm --filter api prisma:generate` and `pnpm --filter api db:migrate:deploy` from the repository root.
+6. Start the API with `pnpm --filter api dev` and the frontend in a second terminal with `pnpm --filter web dev`.
+
+The frontend API origin is configured using `VITE_API_BASE_URL=http://localhost:3001/api/v1`. This is a browser-visible URL and must not contain secrets. For production, use HTTPS, set the deployed frontend origin in `CORS_ORIGINS`, configure the correct `FRONTEND_URL`, and use secure cookie settings. The browser client expects cross-origin credentialed requests to be permitted by the API CORS configuration.
+
+The browser integration includes account sessions, password recovery, the feed, likes, comments/replies, reshares, follows, profile management, notifications, and direct messaging. The Socket.IO client uses the same API origin and access token for realtime events.
