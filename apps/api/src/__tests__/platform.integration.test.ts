@@ -50,7 +50,12 @@ databaseSuite("Workbench persistent platform flows", () => {
     secondUserId = second.body.data.user.id;
     firstAccessToken = first.body.data.accessToken;
     secondAccessToken = second.body.data.accessToken;
-    const secondCookies = second.headers["set-cookie"] as string[];
+    const setCookieHeader = second.headers["set-cookie"];
+    const secondCookies = Array.isArray(setCookieHeader)
+      ? setCookieHeader
+      : setCookieHeader
+        ? [setCookieHeader]
+        : [];
     const refreshCookie = secondCookies.find((cookie) => cookie.startsWith("workbench_refresh="));
     expect(refreshCookie).toBeDefined();
     secondRefreshCookie = refreshCookie!.split(";")[0];
