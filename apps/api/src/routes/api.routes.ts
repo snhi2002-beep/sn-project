@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireRouteParam } from "../lib/route-param.ts";
 
 import { prisma } from "../lib/prisma.ts";
 import { authRouter } from "../modules/auth/auth.routes.ts";
@@ -47,7 +48,7 @@ apiRouter.get("/health", async (_req, res) => {
 });
 
 apiRouter.get("/hello/:name", (req, res) => {
-  const name = req.params.name.trim();
+  const name = requireRouteParam(req, "name").trim();
   if (name.length === 0 || name.length > 80) {
     return res.status(400).json({
       success: false,
@@ -72,5 +73,5 @@ apiRouter.use("/search", searchRouter);
 // Backwards-compatible starter endpoints.
 apiRouter.get("/status", (_req, res) => res.json({ ok: true }));
 apiRouter.get("/message/:name", (req, res) =>
-  res.json({ message: `hello ${req.params.name}` }),
+  res.json({ message: `hello ${requireRouteParam(req, "name")}` }),
 );
