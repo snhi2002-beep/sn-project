@@ -1,23 +1,71 @@
+import { describe, expect, it } from "@jest/globals";
 import supertest from "supertest";
-import { describe, it, expect } from "@jest/globals";
-import { createServer } from "../server";
 
-describe("server", () => {
-  it("status check returns 200", async () => {
-    await supertest(createServer())
-      .get("/status")
-      .expect(200)
-      .then((res) => {
-        expect(res.body.ok).toBe(true);
-      });
+import { createApp } from "../app.ts";
+
+describe("Workbench API", () => {
+  const app = createApp();
+
+  it("returns API information from the root route", async () => {
+    const response = await supertest(app).get("/").expect(200);
+
+    expect(response.body).toMatchObject({
+      success: true,
+      data: {
+        name: "Workbench API",
+        version: "1.0.0",
+      },
+    });
   });
 
-  it("message endpoint says hello", async () => {
-    await supertest(createServer())
-      .get("/message/jared")
-      .expect(200)
-      .then((res) => {
-        expect(res.body.message).toBe("hello jared");
-      });
+  it("returns a healthy status from the versioned health route", async () => {
+    const response = await supertest(app)
+      .get("/api/v1/health")
+      .expect(200);
+
+    expect(response.body.success).toBe(true);
+    expect(response.body.data.status).toBe("ok");
+    expect(typeof response.body.data.timestamp).toBe("string");
+  });
+
+  it("returns a greeting from the versioned hello route", async () => {
+    const response = await supertest(app)
+      .get("/api/v1/hello/Saveen")
+      .expect(200);
+
+    expect(response.body.data.message).toBe("Hello, Saveen!");
+  });
+
+  it("keeps the original status endpoint available", async () => {
+    const response = await supertest(app).get("/status").expect(200);
+
+    expect(response.body.ok).toBe(true);
+  });
+
+  it("keeps the original message endpoint available", async () => {
+    const response = await supertest(app).get("/message/jared").expect(200);
+
+    expect(response.body.message).toBe("hello jared");
+  });
+
+  it("returns a consistent 404 response for unknown routes", async () => {
+    const response = await supertest(app)
+      .get("/api/v1/does-not-exist")
+      .expect(404);
+
+    expect(response.body).toMatchObject({
+      success: false,
+      message: "Route not found: GET /api/v1/does-not-exist",
+    });
+  });
+
+  it("returns a 400 response for malformed JSON", async () => {
+    const response = await supertest(app)
+      .post("/api/v1/example")
+      .set("Content-Type", "application/json")
+      .send("{")
+      .expect(400);
+
+    expect(response.body.success).toBe(false);
   });
 });
