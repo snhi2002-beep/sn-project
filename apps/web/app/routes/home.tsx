@@ -669,7 +669,7 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="layout">
+      <div className={user ? "layout" : "layout layout-guest"}>
         {user && <aside className="left">
           <div className="box">
             <div className="cover" />
@@ -716,7 +716,7 @@ export default function Home() {
                 onCopy={copyComment}
                 onReportComment={(id) => { if (user) void reportComment(id); else navigate("/login"); }}
                 onReshare={(postItem) => user ? resharePost(postItem) : (navigate("/login"), Promise.resolve(false))}
-                onLoadComments={(id) => { if (user) void loadComments(id); }}
+                onLoadComments={(id) => { if (user) void loadComments(id); else navigate("/login"); }}
                 onView={recordPostView}
                 notify={notify}
               />
