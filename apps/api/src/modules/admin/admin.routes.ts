@@ -3,7 +3,7 @@ import { Router } from "express";
 import { requireAdmin, requireAuth } from "../../middleware/auth.middleware.ts";
 import * as controller from "./admin.controller.ts";
 
-export const adminRouter = Router();
+export const adminRouter: Router = Router();
 
 adminRouter.use(requireAuth, requireAdmin);
 adminRouter.get("/overview", controller.getOverview);
