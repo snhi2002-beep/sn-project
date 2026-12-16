@@ -1,0 +1,30 @@
+import type { RequestHandler } from "express";
+import type { ZodType } from "zod";
+
+import { ApiError } from "../lib/api-error.ts";
+
+export function validateBody(schema: ZodType): RequestHandler {
+  return (req, _res, next) => {
+    const result = schema.safeParse(req.body);
+    if (!result.success) {
+      return next(new ApiError(400, "Request validation failed.", "VALIDATION_ERROR",
+        result.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }))));
+    }
+    req.body = result.data;
+    return next();
+  };
+}
+
+export function validateQuery(schema: ZodType): RequestHandler {
+  return (req, _res, next) => {
+    const result = schema.safeParse(req.query);
+    if (!result.success) {
+      return next(new ApiError(400, "Query validation failed.", "VALIDATION_ERROR",
+        result.error.issues.map((issue) => ({ path: issue.path.join("."), message: issue.message }))));
+    }
+    Object.defineProperty(req, "validatedQuery", {
+      configurable: true, enumerable: false, value: result.data,
+    });
+    return next();
+  };
+}
