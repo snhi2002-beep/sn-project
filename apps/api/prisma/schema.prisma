@@ -48,6 +48,7 @@ model User {
   email           String    @unique @db.VarChar(320)
   passwordHash    String    @db.VarChar(255)
   role            UserRole  @default(USER)
+  tokenVersion    Int       @default(0)
   headline        String?   @db.VarChar(160)
   bio             String?   @db.VarChar(600)
   location        String?   @db.VarChar(120)
