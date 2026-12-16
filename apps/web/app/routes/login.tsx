@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "react-router";
 import type { Route } from "./+types/login";
 import { AuthShell, PasswordToggle } from "../components/auth-shell";
 
@@ -90,6 +91,7 @@ export default function Login() {
             />
             <span>Remember me</span>
           </label>
+          <Link className="auth-forgot-link" to="/forgot-password">Forgot password?</Link>
         </div>
 
         <button className="primary auth-submit" type="submit">
