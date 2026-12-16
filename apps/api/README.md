@@ -155,12 +155,15 @@ Forgot-password requests always return a generic success response so the API doe
 | POST | `/posts/:postId/like` | Like |
 | DELETE | `/posts/:postId/like` | Unlike |
 | POST | `/posts/:postId/view` | Record a unique-user view count |
+| POST | `/posts/:postId/reshare` | Reshare a post with an optional caption |
+| POST | `/posts/:postId/report` | Report a post for moderation |
 | GET | `/posts/:postId/comments` | Read comments and replies |
 | POST | `/posts/:postId/comments` | Add comment or reply |
 | PATCH | `/posts/comments/:commentId` | Edit own comment |
 | DELETE | `/posts/comments/:commentId` | Delete own comment and replies |
 | POST | `/posts/comments/:commentId/like` | Like comment |
 | DELETE | `/posts/comments/:commentId/like` | Unlike comment |
+| POST | `/posts/comments/:commentId/report` | Report a comment for moderation |
 
 Post body:
 
@@ -264,3 +267,37 @@ The REST API remains available if a client does not use Socket.IO.
 - Socket.IO authenticates the access token and checks membership before conversation room joins and message actions.
 
 Before production, set real secrets and SMTP, use HTTPS, configure reverse-proxy trust correctly, use a shared rate-limit store across instances, and add operational monitoring/backups for PostgreSQL.
+
+
+### Administration
+
+Admin routes require an authenticated user whose database role is \`ADMIN\`.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | \`/admin/overview\` | Platform totals |
+| GET | \`/admin/reports\` | Paginated content reports; optional \`status\` filter |
+| PATCH | \`/admin/reports/:reportId\` | Set report status |
+
+For a new local development database, register a user normally, then promote that account using Prisma Studio or a database administrator:
+
+\`\`\`sql
+UPDATE users
+SET role = 'ADMIN'
+WHERE email = 'admin@example.com';
+\`\`\`
+
+A regular user cannot change their own role through the API.
+
+### Test modes
+
+The default suite tests HTTP routing, validation, CORS and error handling. It also checks the PostgreSQL health endpoint, so start the development database first.
+
+The opt-in integration suite creates temporary users and exercises posts, comments, reports, follows, notifications, conversations, read state and session invalidation:
+
+\`\`\`powershell
+$env:RUN_DB_TESTS = "true"
+pnpm --filter api test
+\`\`\`
+
+Use a dedicated test database; the suite removes its test users when it finishes.
