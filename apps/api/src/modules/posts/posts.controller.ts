@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { ApiError } from "../../lib/api-error.ts";
 import * as service from "./posts.service.ts";
-import { createCommentSchema, createPostSchema, listPostsSchema, updateCommentSchema, updatePostSchema } from "./posts.schemas.ts";
+import { createCommentSchema, createPostSchema, createReportSchema, createReshareSchema, listPostsSchema, updateCommentSchema, updatePostSchema } from "./posts.schemas.ts";
 
 function requireUserId(req: Request): string {
   if (!req.userId) throw new ApiError(401, "Authentication is required.");
@@ -111,4 +111,33 @@ export async function likeComment(req: Request, res: Response): Promise<Response
 export async function unlikeComment(req: Request, res: Response): Promise<Response> {
   await service.unlikeComment(req.params.commentId, requireUserId(req));
   return res.json({ success: true, message: "Comment unliked." });
+}
+
+
+export async function reshare(req: Request, res: Response): Promise<Response> {
+  const input = createReshareSchema.parse(req.body ?? {});
+  const post = await service.resharePost(
+    req.params.postId,
+    requireUserId(req),
+    input.content,
+  );
+  return res.status(201).json({
+    success: true,
+    message: "Post reshared to your feed.",
+    data: { post },
+  });
+}
+
+export async function reportComment(req: Request, res: Response): Promise<Response> {
+  const input = createReportSchema.parse(req.body ?? {});
+  await service.reportComment(
+    req.params.commentId,
+    requireUserId(req),
+    input.reason,
+    input.details,
+  );
+  return res.status(201).json({
+    success: true,
+    message: "Thank you. Your report has been submitted for review.",
+  });
 }
