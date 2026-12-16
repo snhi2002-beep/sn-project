@@ -1,6 +1,8 @@
 CREATE TYPE "UserRole" AS ENUM ('USER', 'ADMIN');
 CREATE TYPE "ConversationType" AS ENUM ('DIRECT', 'GROUP');
-CREATE TYPE "NotificationType" AS ENUM ('FOLLOW', 'POST_LIKE', 'COMMENT', 'COMMENT_LIKE', 'MESSAGE');
+CREATE TYPE "NotificationType" AS ENUM ('FOLLOW', 'POST_LIKE', 'COMMENT', 'COMMENT_LIKE', 'MESSAGE', 'POST_RESHARE');
+CREATE TYPE "ReportReason" AS ENUM ('SPAM', 'ABUSE', 'HARASSMENT', 'HATE_SPEECH', 'MISINFORMATION', 'OTHER');
+CREATE TYPE "ReportStatus" AS ENUM ('OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED');
 
 CREATE TABLE "users" (
     "id" UUID NOT NULL,
@@ -49,6 +51,7 @@ CREATE TABLE "posts" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     "deletedAt" TIMESTAMP(3),
+    "reshareOfId" UUID,
     CONSTRAINT "posts_pkey" PRIMARY KEY ("id")
 );
 
@@ -150,6 +153,19 @@ CREATE TABLE "messages" (
     CONSTRAINT "messages_pkey" PRIMARY KEY ("id")
 );
 
+CREATE TABLE "content_reports" (
+    "id" UUID NOT NULL,
+    "reporterId" UUID NOT NULL,
+    "postId" UUID,
+    "commentId" UUID,
+    "reason" "ReportReason" NOT NULL DEFAULT 'OTHER',
+    "details" VARCHAR(1000),
+    "status" "ReportStatus" NOT NULL DEFAULT 'OPEN',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "content_reports_pkey" PRIMARY KEY ("id")
+);
+
 CREATE TABLE "notifications" (
     "id" UUID NOT NULL,
     "recipientId" UUID NOT NULL,
@@ -177,6 +193,7 @@ CREATE INDEX "password_reset_tokens_expiresAt_idx" ON "password_reset_tokens"("e
 CREATE INDEX "posts_createdAt_id_idx" ON "posts"("createdAt", "id");
 CREATE INDEX "posts_authorId_createdAt_idx" ON "posts"("authorId", "createdAt");
 CREATE INDEX "posts_deletedAt_createdAt_idx" ON "posts"("deletedAt", "createdAt");
+CREATE INDEX "posts_reshareOfId_idx" ON "posts"("reshareOfId");
 
 CREATE UNIQUE INDEX "post_likes_postId_userId_key" ON "post_likes"("postId", "userId");
 CREATE INDEX "post_likes_userId_createdAt_idx" ON "post_likes"("userId", "createdAt");
@@ -210,6 +227,12 @@ CREATE INDEX "messages_senderId_createdAt_idx" ON "messages"("senderId", "create
 CREATE INDEX "notifications_recipientId_readAt_createdAt_idx" ON "notifications"("recipientId", "readAt", "createdAt");
 CREATE INDEX "notifications_actorId_createdAt_idx" ON "notifications"("actorId", "createdAt");
 
+CREATE UNIQUE INDEX "content_reports_reporterId_postId_key" ON "content_reports"("reporterId", "postId");
+CREATE UNIQUE INDEX "content_reports_reporterId_commentId_key" ON "content_reports"("reporterId", "commentId");
+CREATE INDEX "content_reports_status_createdAt_idx" ON "content_reports"("status", "createdAt");
+CREATE INDEX "content_reports_postId_idx" ON "content_reports"("postId");
+CREATE INDEX "content_reports_commentId_idx" ON "content_reports"("commentId");
+
 ALTER TABLE "refresh_tokens" ADD CONSTRAINT "refresh_tokens_userId_fkey"
 FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -218,6 +241,9 @@ FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASC
 
 ALTER TABLE "posts" ADD CONSTRAINT "posts_authorId_fkey"
 FOREIGN KEY ("authorId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "posts" ADD CONSTRAINT "posts_reshareOfId_fkey"
+FOREIGN KEY ("reshareOfId") REFERENCES "posts"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "post_likes" ADD CONSTRAINT "post_likes_postId_fkey"
 FOREIGN KEY ("postId") REFERENCES "posts"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -270,3 +296,11 @@ ALTER TABLE "notifications" ADD CONSTRAINT "notifications_recipientId_fkey"
 FOREIGN KEY ("recipientId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "notifications" ADD CONSTRAINT "notifications_actorId_fkey"
 FOREIGN KEY ("actorId") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+
+ALTER TABLE "content_reports" ADD CONSTRAINT "content_reports_reporterId_fkey"
+FOREIGN KEY ("reporterId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "content_reports" ADD CONSTRAINT "content_reports_postId_fkey"
+FOREIGN KEY ("postId") REFERENCES "posts"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "content_reports" ADD CONSTRAINT "content_reports_commentId_fkey"
+FOREIGN KEY ("commentId") REFERENCES "comments"("id") ON DELETE CASCADE ON UPDATE CASCADE;
