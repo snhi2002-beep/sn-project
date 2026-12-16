@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { prisma } from "../lib/prisma.ts";
 import { authRouter } from "../modules/auth/auth.routes.ts";
+import { adminRouter } from "../modules/admin/admin.routes.ts";
 import { messagesRouter } from "../modules/messages/messages.routes.ts";
 import { notificationsRouter } from "../modules/notifications/notifications.routes.ts";
 import { postsRouter } from "../modules/posts/posts.routes.ts";
@@ -60,6 +61,7 @@ apiRouter.get("/hello/:name", (req, res) => {
 });
 
 apiRouter.use("/auth", authRouter);
+apiRouter.use("/admin", adminRouter);
 apiRouter.use("/posts", postsRouter);
 apiRouter.use("/users", usersRouter);
 apiRouter.use(socialRouter);
