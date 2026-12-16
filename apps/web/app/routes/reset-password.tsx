@@ -58,7 +58,7 @@ export default function ResetPassword() {
       description="Create a password you haven't used on Workbench before."
       footerText="Need another reset link?"
       footerLinkText="Request one"
-      footerTo="/login"
+      footerTo="/forgot-password"
     >
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="auth-form-heading">
