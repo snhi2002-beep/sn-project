@@ -373,7 +373,7 @@ function PostCard({
   );
 }
 
-function FollowPerson({ person, onFollow, notify }: { person: Person; onFollow: (id: string) => Promise<void>; notify: (message: string) => void }) {
+function FollowPerson({ person, onFollow, onMessage, notify }: { person: Person; onFollow: (id: string) => Promise<void>; onMessage: (id: string) => void; notify: (message: string) => void }) {
   const [following, setFollowing] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -394,7 +394,7 @@ function FollowPerson({ person, onFollow, notify }: { person: Person; onFollow: 
     <div className="person">
       <Avatar initials={person.initials} color={person.color} avatarUrl={person.avatarUrl} />
       <div><b>{person.name}</b><div className="soft">{person.role}</div></div>
-      <button className="follow" type="button" aria-pressed={following} onClick={() => void follow()} disabled={loading}>{loading ? "…" : following ? "Following" : "Follow"}</button>
+      <div className="person-actions"><button className="follow" type="button" aria-pressed={following} onClick={() => void follow()} disabled={loading}>{loading ? "…" : following ? "Following" : "Follow"}</button><button className="person-message" type="button" onClick={() => onMessage(person.id)}>Message</button></div>
     </div>
   );
 }
@@ -417,6 +417,7 @@ export default function Home() {
   const [draft, setDraft] = useState("");
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [publishing, setPublishing] = useState(false);
+  const [startConversationWith, setStartConversationWith] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
   const [toastVisible, setToastVisible] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -618,7 +619,7 @@ export default function Home() {
           </label>
           <div className="top-actions">
             <NotificationCenter />
-            <MessageCenter />
+            <MessageCenter startConversationWith={startConversationWith} onConversationStarted={() => setStartConversationWith(null)} />
             <Link className="top-profile-link" to="/profile" title="Edit profile">
               <Avatar initials={currentPerson.initials} color={currentPerson.color} avatarUrl={user.avatarUrl} />
             </Link>
@@ -684,7 +685,7 @@ export default function Home() {
           <div className="box side">
             <h2>People to follow</h2>
             <div id="people">
-              {suggestions.map((person) => <FollowPerson key={person.id} person={person} onFollow={followPerson} notify={notify} />)}
+              {suggestions.map((person) => <FollowPerson key={person.id} person={person} onFollow={followPerson} onMessage={setStartConversationWith} notify={notify} />)}
               {suggestions.length === 0 && <p className="soft">You're all caught up on suggestions.</p>}
             </div>
           </div>
