@@ -96,6 +96,14 @@ if (isProduction && !process.env.SMTP_HOST) {
   throw new Error("SMTP_HOST is required in production for password recovery emails.");
 }
 
+if (Boolean(process.env.SMTP_USER) !== Boolean(process.env.SMTP_PASS)) {
+  throw new Error("SMTP_USER and SMTP_PASS must be configured together.");
+}
+
+if (isProduction && (!process.env.SMTP_USER || !process.env.SMTP_PASS)) {
+  throw new Error("SMTP_USER and SMTP_PASS are required in production.");
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   isProduction,
@@ -113,7 +121,7 @@ export const env = {
   cookieSecure,
   cookieSameSite,
   smtpHost: process.env.SMTP_HOST,
-  smtpPort: readInteger("SMTP_PORT", process.env.SMTP_PORT, 1025, 1, 65_535),
+  smtpPort: readInteger("SMTP_PORT", process.env.SMTP_PORT, 587, 1, 65_535),
   smtpSecure: readBoolean(process.env.SMTP_SECURE, false),
   smtpUser: process.env.SMTP_USER,
   smtpPass: process.env.SMTP_PASS,
