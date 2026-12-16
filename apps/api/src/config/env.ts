@@ -53,12 +53,20 @@ if (isProduction && !process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is required in production.");
 }
 
+if (jwtAccessSecret.length < 32) {
+  throw new Error("JWT_ACCESS_SECRET must contain at least 32 characters.");
+}
+
 if (isProduction && jwtAccessSecret === developmentJwtSecret) {
   throw new Error("Set a unique JWT_ACCESS_SECRET before starting in production.");
 }
 
 const cookieSecure = readBoolean(process.env.COOKIE_SECURE, isProduction);
 const cookieSameSite = readSameSite(process.env.COOKIE_SAME_SITE);
+
+if (isProduction && !cookieSecure) {
+  throw new Error("COOKIE_SECURE must be true in production.");
+}
 
 if (cookieSameSite === "none" && !cookieSecure) {
   throw new Error("COOKIE_SECURE must be true when COOKIE_SAME_SITE=none.");
@@ -67,9 +75,17 @@ if (cookieSameSite === "none" && !cookieSecure) {
 const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:5173";
 
 try {
-  new URL(frontendUrl);
-} catch {
+  const parsedFrontendUrl = new URL(frontendUrl);
+  if (isProduction && parsedFrontendUrl.protocol !== "https:") {
+    throw new Error("FRONTEND_URL must use HTTPS in production.");
+  }
+} catch (error) {
+  if (error instanceof Error && error.message.includes("HTTPS")) throw error;
   throw new Error("FRONTEND_URL must be a valid absolute URL.");
+}
+
+if (isProduction && !process.env.SMTP_HOST) {
+  throw new Error("SMTP_HOST is required in production for password recovery emails.");
 }
 
 export const env = {
