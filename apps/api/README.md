@@ -271,21 +271,21 @@ Before production, set real secrets and SMTP, use HTTPS, configure reverse-proxy
 
 ### Administration
 
-Admin routes require an authenticated user whose database role is \`ADMIN\`.
+Admin routes require an authenticated user whose database role is `ADMIN`.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | \`/admin/overview\` | Platform totals |
-| GET | \`/admin/reports\` | Paginated content reports; optional \`status\` filter |
-| PATCH | \`/admin/reports/:reportId\` | Set report status |
+| GET | `/admin/overview` | Platform totals |
+| GET | `/admin/reports` | Paginated content reports; optional `status` filter |
+| PATCH | `/admin/reports/:reportId` | Set report status |
 
 For a new local development database, register a user normally, then promote that account using Prisma Studio or a database administrator:
 
-\`\`\`sql
+```sql
 UPDATE users
 SET role = 'ADMIN'
 WHERE email = 'admin@example.com';
-\`\`\`
+```
 
 A regular user cannot change their own role through the API.
 
@@ -295,9 +295,9 @@ The default suite tests HTTP routing, validation, CORS and error handling. It al
 
 The opt-in integration suite creates temporary users and exercises posts, comments, reports, follows, notifications, conversations, read state and session invalidation:
 
-\`\`\`powershell
+```powershell
 $env:RUN_DB_TESTS = "true"
 pnpm --filter api test
-\`\`\`
+```
 
 Use a dedicated test database; the suite removes its test users when it finishes.
