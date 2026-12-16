@@ -248,3 +248,73 @@ main{display:grid;gap:12px}
   .chat-thread-header{gap:8px;padding:0 10px}
   .chat-message-row{max-width:94%}
 }
+
+
+/* API-connected account controls */
+.top-actions{display:flex;align-items:center;gap:10px}
+.top-profile-link{display:inline-flex;align-items:center;text-decoration:none}
+.top-profile-link .avatar{width:36px;height:36px}
+.top-signout,.profile-signout{border:1px solid var(--rule);background:var(--white);color:var(--navy);border-radius:6px;padding:7px 11px;font-size:13px;font-weight:600}
+.top-signout:hover,.profile-signout:hover{border-color:var(--navy);background:var(--page)}
+.profile-edit-link{display:inline-block;margin-top:8px;color:var(--orange);font-size:13px;font-weight:600;text-decoration:none}
+.profile-edit-link:hover{text-decoration:underline}
+.avatar img,.chat-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.avatar{overflow:hidden}
+
+/* Notification menu */
+.notification-center{position:relative;z-index:35;flex:none}
+.notification-launcher{position:relative;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--rule);border-radius:7px;background:var(--white);color:var(--navy)}
+.notification-launcher:hover,.notification-launcher[aria-expanded=true]{background:var(--page);border-color:var(--navy)}
+.notification-launcher svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.notification-badge{position:absolute;top:-6px;right:-7px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:20px;background:var(--orange);color:#fff;font-size:10px;font-weight:700}
+.notification-panel{position:absolute;right:0;top:48px;width:min(360px,calc(100vw - 24px));max-height:min(520px,calc(100vh - 110px));overflow:hidden;background:var(--white);border:1px solid var(--rule);border-radius:10px;box-shadow:0 12px 35px rgba(20,38,63,.16)}
+.notification-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--rule)}
+.notification-panel-head>div{display:grid;gap:2px}
+.notification-panel-head small,.notification-copy small{color:var(--soft);font-size:12px}
+.notification-panel-head button{color:var(--orange);font-size:12px;font-weight:600}
+.notification-panel-head button:disabled{opacity:.45;cursor:not-allowed}
+.notification-list{max-height:430px;overflow:auto}
+.notification-item{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;text-align:left;border-bottom:1px solid #eef0f3}
+.notification-item:hover{background:#f7f8fa}
+.notification-item.is-unread{background:#fffaf5}
+.notification-avatar{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--navy);color:#fff;font-weight:700}
+.notification-copy{min-width:0;flex:1;display:grid;gap:3px;font-size:13px;line-height:1.35}
+.notification-copy>span{overflow-wrap:anywhere}
+.notification-item>i{width:7px;height:7px;flex:none;border-radius:50%;background:var(--orange)}
+.notification-empty{padding:24px;text-align:center;color:var(--soft);font-size:13px}
+
+/* Profile settings page */
+.profile-page{min-height:100vh;background:var(--page);padding:0 16px 48px}
+.profile-page-head{max-width:980px;height:64px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.profile-page-actions{display:flex;align-items:center;gap:16px}
+.profile-page-content{width:min(100%,760px);margin:24px auto;display:grid;gap:16px}
+.profile-summary{padding:24px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px 18px;align-items:center}
+.profile-avatar-large{width:68px;height:68px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--navy);color:white;font-size:26px;font-weight:700}
+.profile-avatar-large img{width:100%;height:100%;object-fit:cover}
+.profile-summary h1{font:600 25px/1.25 "Source Serif 4",Georgia,serif;color:var(--navy)}
+.profile-summary p{margin-top:3px}
+.profile-stat-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px;margin-top:14px;padding-top:16px;border-top:1px solid var(--rule)}
+.profile-stat-grid>div{display:grid;gap:2px}
+.profile-stat-grid b{font-size:20px;color:var(--navy)}
+.profile-stat-grid span{color:var(--soft);font-size:12px}
+.profile-edit-card{padding:24px}
+.profile-section-heading{margin-bottom:20px}
+.profile-section-heading h2{font-size:22px;color:var(--navy)}
+.profile-section-heading p{margin-top:4px}
+.profile-edit-card textarea{width:100%;min-height:110px;resize:vertical;padding:10px 12px;border:1px solid var(--rule);border-radius:6px;background:#fff;font-size:15px}
+.profile-edit-card textarea:focus{border-color:var(--navy);outline:2px solid rgba(20,38,63,.08)}
+.chat-error{padding:8px 14px;color:#9b2c20;font-size:13px}
+.chat-loading,.chat-typing{padding:8px 12px;color:var(--soft);font-size:12px}
+.chat-typing{font-style:italic}
+.chat-composer button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:720px){
+  .top-actions{gap:6px}
+  .top-signout{padding:6px 8px}
+  .notification-panel{right:-52px}
+}
+@media(max-width:520px){
+  .profile-page{padding:0 10px 32px}
+  .profile-summary,.profile-edit-card{padding:18px}
+  .profile-page-actions{gap:8px}
+  .profile-page-actions .auth-back-link{display:none}
+}
