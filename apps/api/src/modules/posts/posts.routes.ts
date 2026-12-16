@@ -1,15 +1,14 @@
 import { Router } from "express";
 
-import { requireAuth } from "../../middleware/auth.middleware.ts";
+import { optionalAuth, requireAuth } from "../../middleware/auth.middleware.ts";
 import { validateBody } from "../../middleware/validate.middleware.ts";
 import { createCommentSchema, createPostSchema, updateCommentSchema, updatePostSchema } from "./posts.schemas.ts";
 import * as controller from "./posts.controller.ts";
 
 export const postsRouter = Router();
 
+postsRouter.get("/", optionalAuth, controller.list);
 postsRouter.use(requireAuth);
-
-postsRouter.get("/", controller.list);
 postsRouter.post("/", validateBody(createPostSchema), controller.create);
 postsRouter.get("/:postId", controller.get);
 postsRouter.patch("/:postId", validateBody(updatePostSchema), controller.update);
