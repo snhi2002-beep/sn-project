@@ -140,7 +140,7 @@ export function MessageCenter() {
 
   useEffect(() => {
     if (!open) return;
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+    const handleKeyDown = (event: WindowEventMap["keydown"]) => {
       if (event.key === "Escape") {
         setOpen(false);
         launcherRef.current?.focus();
