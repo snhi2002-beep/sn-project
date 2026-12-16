@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { ApiError } from "../../lib/api-error.ts";
 import { prisma } from "../../lib/prisma.ts";
+import { isUserOnline } from "../../lib/socket.ts";
 import { updateProfileSchema, paginationSchema } from "./users.schemas.ts";
 
 const userPublicSelect = {
