@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { requireRouteParam } from "../../lib/route-param.ts";
 import { z } from "zod";
 
 import { ApiError } from "../../lib/api-error.ts";
@@ -38,7 +39,7 @@ export async function listConversations(req: Request, res: Response): Promise<Re
 
 export async function getConversation(req: Request, res: Response): Promise<Response> {
   const conversation = await service.getConversation(
-    req.params.conversationId,
+    requireRouteParam(req, "conversationId"),
     requireUserId(req),
   );
   return res.json({ success: true, data: { conversation } });
@@ -47,7 +48,7 @@ export async function getConversation(req: Request, res: Response): Promise<Resp
 export async function listMessages(req: Request, res: Response): Promise<Response> {
   const query = listMessagesSchema.parse(req.query);
   const data = await service.listMessages(
-    req.params.conversationId,
+    requireRouteParam(req, "conversationId"),
     requireUserId(req),
     query.limit,
     query.cursor,
@@ -59,31 +60,31 @@ export async function sendMessage(req: Request, res: Response): Promise<Response
   const input = sendMessageSchema.parse(req.body);
   const message = await service.createConversationMessage(
     requireUserId(req),
-    req.params.conversationId,
+    requireRouteParam(req, "conversationId"),
     input.content,
   );
-  emitConversationEvent(req.params.conversationId, "message:new", message);
+  emitConversationEvent(requireRouteParam(req, "conversationId"), "message:new", message);
   return res.status(201).json({ success: true, data: { message } });
 }
 
 export async function markRead(req: Request, res: Response): Promise<Response> {
   const readAt = await service.markConversationRead(
-    req.params.conversationId,
+    requireRouteParam(req, "conversationId"),
     requireUserId(req),
   );
   const payload = {
-    conversationId: req.params.conversationId,
+    conversationId: requireRouteParam(req, "conversationId"),
     userId: requireUserId(req),
     readAt: readAt.toISOString(),
   };
-  emitConversationEvent(req.params.conversationId, "message:read", payload);
+  emitConversationEvent(requireRouteParam(req, "conversationId"), "message:read", payload);
   return res.json({ success: true, data: payload });
 }
 
 export async function updateMessage(req: Request, res: Response): Promise<Response> {
   const input = sendMessageSchema.parse(req.body);
   const message = await service.updateMessage(
-    req.params.messageId,
+    requireRouteParam(req, "messageId"),
     requireUserId(req),
     input.content,
   );
@@ -92,10 +93,10 @@ export async function updateMessage(req: Request, res: Response): Promise<Respon
 }
 
 export async function deleteMessage(req: Request, res: Response): Promise<Response> {
-  const result = await service.deleteMessage(req.params.messageId, requireUserId(req));
+  const result = await service.deleteMessage(requireRouteParam(req, "messageId"), requireUserId(req));
   emitConversationEvent(result.conversationId, "message:deleted", {
     conversationId: result.conversationId,
-    messageId: req.params.messageId,
+    messageId: requireRouteParam(req, "messageId"),
   });
   return res.json({ success: true, message: "Message deleted." });
 }
