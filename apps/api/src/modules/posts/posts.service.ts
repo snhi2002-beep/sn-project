@@ -476,3 +476,36 @@ export async function reportComment(
     throw error;
   }
 }
+
+
+export async function reportPost(
+  postId: string,
+  reporterId: string,
+  reason: "SPAM" | "ABUSE" | "HARASSMENT" | "HATE_SPEECH" | "MISINFORMATION" | "OTHER",
+  details?: string,
+): Promise<void> {
+  const post = await prisma.post.findFirst({
+    where: { id: postId, deletedAt: null },
+    select: { id: true, authorId: true },
+  });
+  if (!post) throw new ApiError(404, "Post was not found.", "POST_NOT_FOUND");
+  if (post.authorId === reporterId) {
+    throw new ApiError(400, "You cannot report your own post.");
+  }
+
+  try {
+    await prisma.contentReport.create({
+      data: { postId, reporterId, reason, details },
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      throw new ApiError(409, "You have already reported this post.", "DUPLICATE_REPORT");
+    }
+    throw error;
+  }
+}
