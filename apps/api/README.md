@@ -8,7 +8,8 @@ The API is intentionally independent from the React frontend. No frontend proxy 
 
 - Node.js 24.21 or newer (24.22.1 is used in the API Dockerfile)
 - pnpm 12.4.2
-- Docker Desktop (for local PostgreSQL and Mailpit)
+- Docker Desktop (for local PostgreSQL)
+- A Google account with 2-Step Verification enabled and a generated App Password for SMTP
 
 ## 1. Start local infrastructure
 
@@ -18,15 +19,7 @@ Run this from the repository root:
 docker compose -f docker-compose.dev.yml up -d
 ```
 
-This starts:
-
-| Service | Address |
-| --- | --- |
-| PostgreSQL | `localhost:5432` |
-| Mailpit SMTP | `localhost:1025` |
-| Mailpit inbox | `http://localhost:8025` |
-
-PostgreSQL data is persisted in the `workbench_postgres_data` Docker volume.
+This starts PostgreSQL at `localhost:5432`. PostgreSQL data is persisted in the `workbench_postgres_data` Docker volume. Email is sent through Gmail SMTP directly by the API; no local mail container is needed.
 
 ## 2. Install dependencies
 
@@ -46,9 +39,20 @@ Copy the example environment file:
 Copy-Item apps/api/.env.example apps/api/.env
 ```
 
-The example points at the local Docker PostgreSQL and Mailpit containers.
+Configure the Gmail values in `apps/api/.env` before testing password recovery:
 
-For production, provide a strong random `JWT_ACCESS_SECRET`, a private PostgreSQL connection string, an HTTPS frontend URL, secure cookie settings, and real SMTP credentials. Do not commit `.env`.
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your-full-gmail-address@gmail.com
+SMTP_PASS=your-16-character-google-app-password
+MAIL_FROM=Workbench <your-full-gmail-address@gmail.com>
+```
+
+`SMTP_USER` and the address in `MAIL_FROM` should be the same Google account. Use the Google App Password, not your normal Google account password. To create one, enable 2-Step Verification, then open [Google App Passwords](https://myaccount.google.com/apppasswords) and generate a password for this API. Paste the 16-character value into `SMTP_PASS` (without spaces).
+
+For production, also provide a strong random `JWT_ACCESS_SECRET`, a private PostgreSQL connection string, an HTTPS frontend URL, secure cookie settings, and real SMTP credentials. Do not commit `.env` or the App Password.
 
 ## 4. Generate Prisma Client and apply migrations
 
@@ -127,7 +131,7 @@ Registration body:
 }
 ```
 
-Forgot-password requests always return a generic success response so the API does not disclose whether an email is registered. Reset tokens are stored as SHA-256 hashes and expire after 30 minutes. In development without SMTP, the reset URL is written to the API terminal; in production SMTP must be configured.
+Forgot-password requests always return a generic success response so the API does not disclose whether an email is registered. Reset tokens are stored as SHA-256 hashes and expire after 30 minutes. Password-reset emails are delivered through the configured Gmail SMTP account. Keep its App Password only in the local `.env` file or your deployment secret manager.
 
 ### Profiles and connections
 
@@ -252,10 +256,11 @@ Presence is held in memory per API process; use a shared presence adapter such a
 | `REFRESH_COOKIE_NAME` | HttpOnly cookie name |
 | `COOKIE_SECURE` | Secure cookie flag |
 | `COOKIE_SAME_SITE` | Cookie SameSite policy |
-| `SMTP_HOST`, `SMTP_PORT` | SMTP server |
-| `SMTP_USER`, `SMTP_PASS` | Optional SMTP credentials |
-| `SMTP_SECURE` | TLS SMTP setting |
-| `MAIL_FROM` | Sender identity |
+| `SMTP_HOST`, `SMTP_PORT` | SMTP server (`smtp.gmail.com`, port `587`) |
+| `SMTP_USER` | Full Gmail address used to authenticate |
+| `SMTP_PASS` | Google App Password (not the normal account password) |
+| `SMTP_SECURE` | Implicit TLS setting (`false` for port `587` with STARTTLS) |
+| `MAIL_FROM` | Sender identity; use the authenticated Gmail address |
 | `SOCKET_PATH` | Socket.IO endpoint |
 | `AUTH_RATE_LIMIT_MAX` | Auth attempts per 15-minute window |
 
