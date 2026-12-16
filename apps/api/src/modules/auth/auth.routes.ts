@@ -13,7 +13,7 @@ import {
   resetPasswordSchema,
 } from "./auth.schemas.ts";
 
-export const authRouter = Router();
+export const authRouter: Router = Router();
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
