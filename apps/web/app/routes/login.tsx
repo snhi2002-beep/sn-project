@@ -18,7 +18,6 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -89,14 +88,6 @@ export default function Login() {
         </label>
 
         <div className="auth-options">
-          <label className="auth-checkbox">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(event) => setRememberMe(event.target.checked)}
-            />
-            <span>Remember me</span>
-          </label>
           <Link className="auth-forgot-link" to="/forgot-password">Forgot password?</Link>
         </div>
 
