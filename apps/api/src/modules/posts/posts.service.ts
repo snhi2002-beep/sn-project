@@ -1,3 +1,4 @@
+import { Prisma } from "../../generated/prisma/client.ts";
 import { ApiError } from "../../lib/api-error.ts";
 import { prisma } from "../../lib/prisma.ts";
 import { createNotification } from "../notifications/notifications.service.ts";
@@ -15,7 +16,7 @@ function parseHashtags(content: string): string[] {
 }
 
 async function applyPostTags(
-  tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
+  tx: Prisma.TransactionClient,
   postId: string,
   content: string,
 ): Promise<void> {
