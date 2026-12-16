@@ -222,3 +222,24 @@ export async function getUserPosts(req: Request, res: Response): Promise<Respons
     },
   });
 }
+
+
+export async function getPresence(req: Request, res: Response): Promise<Response> {
+  const viewerId = requireUserId(req);
+  const targetId = req.params.userId;
+
+  if (viewerId !== targetId) {
+    const follows = await prisma.follow.findUnique({
+      where: { followerId_followingId: { followerId: viewerId, followingId: targetId } },
+      select: { id: true },
+    });
+    if (!follows) {
+      throw new ApiError(403, "You must follow this user to view their presence.", "PRESENCE_FORBIDDEN");
+    }
+  }
+
+  return res.json({
+    success: true,
+    data: { userId: targetId, online: isUserOnline(targetId) },
+  });
+}
