@@ -18,6 +18,7 @@ postsRouter.post("/:postId/like", controller.like);
 postsRouter.delete("/:postId/like", controller.unlike);
 postsRouter.post("/:postId/view", controller.view);
 postsRouter.post("/:postId/reshare", controller.reshare);
+postsRouter.post("/:postId/report", controller.reportPost);
 
 postsRouter.get("/:postId/comments", controller.listComments);
 postsRouter.post("/:postId/comments", validateBody(createCommentSchema), controller.createComment);
