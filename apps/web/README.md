@@ -1,6 +1,6 @@
 # Workbench Web
 
-React Router 8 + React 19 frontend for Workbench. The web application uses the Express API in \`apps/api\`; it does not connect directly to PostgreSQL.
+React Router 8 + React 19 frontend for Workbench. The web application uses the Express API in `apps/api`; it does not connect directly to PostgreSQL.
 
 ## Requirements
 
@@ -13,39 +13,39 @@ React Router 8 + React 19 frontend for Workbench. The web application uses the E
 
 From the repository root, copy the example environment file:
 
-\`\`\`powershell
+```powershell
 Copy-Item apps/web/.env.example apps/web/.env
-\`\`\`
+```
 
 The local configuration is:
 
-\`\`\`dotenv
+```dotenv
 VITE_API_BASE_URL=http://localhost:3001/api/v1
-\`\`\`
+```
 
-The API's \`apps/api/.env\` must allow the web origin. Check that these values are set:
+The API's `apps/api/.env` must allow the web origin. Check that these values are set:
 
-\`\`\`dotenv
+```dotenv
 FRONTEND_URL=http://localhost:5173
 CORS_ORIGINS=http://localhost:5173
 COOKIE_SECURE=false
 COOKIE_SAME_SITE=lax
-\`\`\`
+```
 
-For Gmail-based password recovery, configure \`SMTP_HOST\`, \`SMTP_PORT\`, \`SMTP_USER\`, \`SMTP_PASS\`, and \`MAIL_FROM\` in \`apps/api/.env\`. Use a Google App Password, not your normal Google account password. Do not commit either \`.env\` file.
+For Gmail-based password recovery, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM` in `apps/api/.env`. Use a Google App Password, not your normal Google account password. Do not commit either `.env` file.
 
 ## Install and migrate
 
-Run these commands from the repository root (not from \`apps/web\`):
+Run these commands from the repository root (not from `apps/web`):
 
-\`\`\`powershell
+```powershell
 pnpm install
 docker compose -f docker-compose.dev.yml up -d
 pnpm --filter api prisma:generate
 pnpm --filter api db:migrate:deploy
-\`\`\`
+```
 
-The web package now depends on \`socket.io-client\`; \`pnpm install\` refreshes the root \`pnpm-lock.yaml\`. Commit that lockfile before running frozen-lockfile CI or deployment.
+The web package now depends on `socket.io-client`; `pnpm install` refreshes the root `pnpm-lock.yaml`. Commit that lockfile before running frozen-lockfile CI or deployment.
 
 ## Start development
 
@@ -53,15 +53,15 @@ Use two terminals, both opened at the repository root.
 
 Terminal 1 — API:
 
-\`\`\`powershell
+```powershell
 pnpm --filter api dev
-\`\`\`
+```
 
 Terminal 2 — web:
 
-\`\`\`powershell
+```powershell
 pnpm --filter web dev
-\`\`\`
+```
 
 Open [http://localhost:5173](http://localhost:5173). The API health endpoint is [http://localhost:3001/api/v1/health](http://localhost:3001/api/v1/health).
 
@@ -83,16 +83,16 @@ The current profile editor accepts a profile image URL; the API does not current
 
 From the repository root:
 
-\`\`\`powershell
+```powershell
 pnpm --filter web typecheck
 pnpm --filter web build
-\`\`\`
+```
 
 Run the API checks separately:
 
-\`\`\`powershell
+```powershell
 pnpm --filter api lint
 pnpm --filter api test
-\`\`\`
+```
 
 Use the API README for database, Gmail SMTP, admin, migration, and test-database details.
