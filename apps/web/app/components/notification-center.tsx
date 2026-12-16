@@ -49,7 +49,7 @@ export function NotificationCenter() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
     let active = true;
 
     void apiData<NotificationList>("/notifications?limit=20")
