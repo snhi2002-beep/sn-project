@@ -424,7 +424,12 @@ export async function resharePost(
 ) {
   const original = await prisma.post.findFirst({
     where: { id: postId, deletedAt: null },
-    select: { id: true, authorId: true, reshareOfId: true },
+    select: {
+      id: true,
+      authorId: true,
+      reshareOfId: true,
+      originalPost: { select: { authorId: true } },
+    },
   });
   if (!original) throw new ApiError(404, "Post was not found.", "POST_NOT_FOUND");
 
@@ -443,9 +448,10 @@ export async function resharePost(
     },
   });
 
-  if (original.authorId !== authorId) {
+  const notificationRecipient = original.originalPost?.authorId ?? original.authorId;
+  if (notificationRecipient !== authorId) {
     await createNotification({
-      recipientId: original.authorId,
+      recipientId: notificationRecipient,
       actorId: authorId,
       type: "POST_RESHARE",
       entityId: originalPostId,
