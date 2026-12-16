@@ -1,10 +1,15 @@
-import { describe, expect, it } from "@jest/globals";
+import { afterAll, describe, expect, it } from "@jest/globals";
 import supertest from "supertest";
 
 import { createApp } from "../app.ts";
+import { prisma } from "../lib/prisma.ts";
 
 describe("Workbench API", () => {
   const app = createApp();
+
+  afterAll(async () => {
+    await prisma.$disconnect();
+  });
 
   it("returns API information from the root route", async () => {
     const response = await supertest(app).get("/").expect(200);
@@ -18,13 +23,14 @@ describe("Workbench API", () => {
     });
   });
 
-  it("returns a healthy status from the versioned health route", async () => {
+  it("returns a healthy status when PostgreSQL is available", async () => {
     const response = await supertest(app)
       .get("/api/v1/health")
       .expect(200);
 
     expect(response.body.success).toBe(true);
     expect(response.body.data.status).toBe("ok");
+    expect(response.body.data.database).toBe("connected");
     expect(typeof response.body.data.timestamp).toBe("string");
   });
 
@@ -46,6 +52,36 @@ describe("Workbench API", () => {
     const response = await supertest(app).get("/message/jared").expect(200);
 
     expect(response.body.message).toBe("hello jared");
+  });
+
+  it("returns 401 for a protected route without an access token", async () => {
+    const response = await supertest(app).get("/api/v1/auth/me").expect(401);
+
+    expect(response.body.success).toBe(false);
+    expect(response.body.error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("validates registration input before reaching the database", async () => {
+    const response = await supertest(app)
+      .post("/api/v1/auth/register")
+      .send({
+        name: "A",
+        email: "not-an-email",
+        password: "short",
+      })
+      .expect(400);
+
+    expect(response.body.success).toBe(false);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("rejects an untrusted origin", async () => {
+    const response = await supertest(app)
+      .get("/api/v1")
+      .set("Origin", "https://untrusted.example")
+      .expect(403);
+
+    expect(response.body.error.code).toBe("CORS_ORIGIN_REJECTED");
   });
 
   it("returns a consistent 404 response for unknown routes", async () => {
