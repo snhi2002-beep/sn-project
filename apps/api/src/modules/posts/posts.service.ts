@@ -55,7 +55,7 @@ export async function createPost(authorId: string, content: string) {
 }
 
 export async function listPosts(input: {
-  viewerId: string;
+  viewerId?: string;
   authorId?: string;
   limit: number;
   cursor?: string;
@@ -79,7 +79,7 @@ export async function listPosts(input: {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: {
       author: { select: authorSelect },
-      likes: { where: { userId: input.viewerId }, select: { userId: true } },
+      likes: input.viewerId ? { where: { userId: input.viewerId }, select: { userId: true } } : { where: { userId: "__anonymous_viewer__" }, select: { userId: true } },
       _count: {
         select: {
           likes: true,
