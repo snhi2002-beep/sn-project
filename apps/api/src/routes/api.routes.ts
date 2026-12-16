@@ -63,7 +63,7 @@ apiRouter.use("/auth", authRouter);
 apiRouter.use("/posts", postsRouter);
 apiRouter.use("/users", usersRouter);
 apiRouter.use(socialRouter);
-apiRouter.use("/conversations", messagesRouter);
+apiRouter.use(messagesRouter);
 apiRouter.use("/notifications", notificationsRouter);
 apiRouter.use("/search", searchRouter);
 
