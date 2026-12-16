@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { requireRouteParam } from "../../lib/route-param.ts";
 
 import { ApiError } from "../../lib/api-error.ts";
 import { prisma } from "../../lib/prisma.ts";
@@ -11,7 +12,7 @@ function requireUserId(req: Request): string {
 
 export async function follow(req: Request, res: Response): Promise<Response> {
   const followerId = requireUserId(req);
-  const followingId = req.params.userId;
+  const followingId = requireRouteParam(req, "userId");
 
   if (followerId === followingId) {
     throw new ApiError(400, "You cannot follow your own account.", "SELF_FOLLOW");
@@ -53,7 +54,7 @@ export async function follow(req: Request, res: Response): Promise<Response> {
 
 export async function unfollow(req: Request, res: Response): Promise<Response> {
   const followerId = requireUserId(req);
-  const followingId = req.params.userId;
+  const followingId = requireRouteParam(req, "userId");
 
   await prisma.follow.deleteMany({
     where: { followerId, followingId },
