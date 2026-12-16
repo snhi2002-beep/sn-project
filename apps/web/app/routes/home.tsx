@@ -294,7 +294,7 @@ function PostCard({
   onDeleteComment: (postId: string, commentId: string) => void;
   onCopy: (text: string) => void;
   onReportComment: (commentId: string) => void;
-  onReshare: (post: FeedPost) => void;
+  onReshare: (post: FeedPost) => Promise<boolean>;
   onLoadComments: (postId: string) => void;
   notify: (message: string) => void;
 }) {
@@ -567,13 +567,15 @@ export default function Home() {
     }
   };
 
-  const resharePost = async (post: FeedPost) => {
+  const resharePost = async (post: FeedPost): Promise<boolean> => {
     try {
       await apiRequest("/posts/" + post.id + "/reshare", { method: "POST", body: { content: "" } });
       await refreshFeed(search);
       notify("Reshared to your feed.");
+      return true;
     } catch (error) {
       notify(error instanceof Error ? error.message : "This post could not be reshared.");
+      return false;
     }
   };
 
