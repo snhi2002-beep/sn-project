@@ -22,3 +22,13 @@ export const listPostsSchema = z.object({
   cursor: z.string().uuid().optional(),
   q: z.string().trim().max(200).optional(),
 });
+
+
+export const createReshareSchema = z.object({
+  content: z.string().trim().max(10_000).default(""),
+});
+
+export const createReportSchema = z.object({
+  reason: z.enum(["SPAM", "ABUSE", "HARASSMENT", "HATE_SPEECH", "MISINFORMATION", "OTHER"]).default("OTHER"),
+  details: z.string().trim().max(1000).optional(),
+});
