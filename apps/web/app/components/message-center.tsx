@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { CSSProperties, FormEvent, KeyboardEvent } from "react";
 
 import { apiData, apiRequest } from "../lib/api";
 import type { ApiUser } from "../lib/api";
@@ -121,13 +121,18 @@ function Avatar({
   small?: boolean;
 }) {
   return (
-    <div className={"avatar chat-avatar" + (small ? " chat-avatar-small" : "")} style={{ "--c": color } as React.CSSProperties} aria-hidden="true">
+    <div className={"avatar chat-avatar" + (small ? " chat-avatar-small" : "")} style={{ "--c": color } as CSSProperties} aria-hidden="true">
       {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
     </div>
   );
 }
 
-export function MessageCenter() {
+type MessageCenterProps = {
+  startConversationWith?: string | null;
+  onConversationStarted?: () => void;
+};
+
+export function MessageCenter({ startConversationWith, onConversationStarted }: MessageCenterProps) {
   const { user, socket } = useAuth();
   const [open, setOpen] = useState(false);
   const [selectedId, setSelectedId] = useState("");
@@ -180,6 +185,32 @@ export function MessageCenter() {
     }
     void loadConversations();
   }, [user?.id, loadConversations]);
+
+  useEffect(() => {
+    if (!startConversationWith || !user) return;
+    let active = true;
+
+    void (async () => {
+      setError("");
+      try {
+        const result = await apiData<{ conversation: { id: string } }>("/conversations", {
+          method: "POST",
+          body: { participantId: startConversationWith },
+        });
+        if (!active) return;
+        await loadConversations();
+        if (!active) return;
+        setSelectedId(result.conversation.id);
+        setOpen(true);
+        onConversationStarted?.();
+      } catch (caught) {
+        if (active) setError(caught instanceof Error ? caught.message : "Could not start this conversation.");
+      }
+    })();
+
+    return () => { active = false; };
+  }, [startConversationWith, user?.id, loadConversations, onConversationStarted]);
+
 
   useEffect(() => {
     if (!open || !selectedId) return;
