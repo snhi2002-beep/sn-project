@@ -3,14 +3,12 @@ import type { FormEvent } from "react";
 import { Link } from "react-router";
 import type { Route } from "./+types/forgot-password";
 import { AuthShell } from "../components/auth-shell";
+import { apiRequest } from "../lib/api";
 
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "Forgot password | Workbench" },
-    {
-      name: "description",
-      content: "Request a password reset for your Workbench account.",
-    },
+    { name: "description", content: "Request a password reset for your Workbench account." },
   ];
 }
 
@@ -18,13 +16,26 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [notice, setNotice] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitted(true);
-    setNotice(
-      "The request form is ready. Connect the password-reset API to send a secure reset link.",
-    );
+    setSending(true);
+    setNotice("");
+    setSubmitted(false);
+    try {
+      const response = await apiRequest("/auth/forgot-password", {
+        method: "POST",
+        retryOnUnauthorized: false,
+        body: { email: email.trim() },
+      });
+      setSubmitted(true);
+      setNotice(response.message ?? "If an account exists for that email, password reset instructions will be sent.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not submit your recovery request.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -39,9 +50,7 @@ export default function ForgotPassword() {
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="auth-form-heading">
           <h2>Reset your password</h2>
-          <p className="soft">
-            We'll use this address for your password recovery request.
-          </p>
+          <p className="soft">We'll use this address for your password recovery request.</p>
         </div>
 
         <label className="auth-field">
@@ -52,36 +61,25 @@ export default function ForgotPassword() {
             autoComplete="email"
             placeholder="you@example.com"
             value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setNotice("");
-              setSubmitted(false);
-            }}
+            onChange={(event) => { setEmail(event.target.value); setNotice(""); setSubmitted(false); }}
             required
           />
         </label>
 
-        <button className="primary auth-submit" type="submit">
-          Send reset instructions
+        <button className="primary auth-submit" type="submit" disabled={sending}>
+          {sending ? "Sending…" : "Send reset instructions"}
           <span aria-hidden="true">→</span>
         </button>
 
-        {notice && (
-          <p className="auth-notice" role="status">
-            {notice}
-          </p>
-        )}
+        {notice && <p className="auth-notice" role="status">{notice}</p>}
 
         {submitted && (
           <p className="auth-hint auth-center">
-            In the finished flow, the response should not reveal whether an
-            account exists for this email address.
+            Check your inbox, including spam or junk mail. The response does not reveal whether the email is registered.
           </p>
         )}
 
-        <Link className="auth-inline-link" to="/login">
-          ← Back to sign in
-        </Link>
+        <Link className="auth-inline-link" to="/login">← Back to sign in</Link>
       </form>
     </AuthShell>
   );
