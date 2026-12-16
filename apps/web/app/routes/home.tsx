@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/home";
@@ -592,11 +592,11 @@ export default function Home() {
     }
   };
 
-  const currentPerson = useMemo(() => user ? toPerson(user) : null, [user]);
-
   if (isLoading || !user) {
     return <main className="profile-page"><p className="soft">Loading your Workbench account…</p></main>;
   }
+
+  const currentPerson = toPerson(user);
 
   return (
     <>
