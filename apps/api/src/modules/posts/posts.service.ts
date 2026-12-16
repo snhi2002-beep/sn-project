@@ -79,7 +79,7 @@ export async function listPosts(input: {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: {
       author: { select: authorSelect },
-      likes: input.viewerId ? { where: { userId: input.viewerId }, select: { userId: true } } : { where: { userId: "__anonymous_viewer__" }, select: { userId: true } },
+      ...(input.viewerId ? { likes: { where: { userId: input.viewerId }, select: { userId: true } } } : {}),
       _count: {
         select: {
           likes: true,
@@ -104,7 +104,7 @@ export async function listPosts(input: {
       ...post,
       likeCount: _count.likes,
       commentCount: _count.comments,
-      isLiked: likes.length > 0,
+      isLiked: Boolean(likes?.length),
       tags: tags.map((item) => item.tag),
       reshareOf: originalPost,
     })),
