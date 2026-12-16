@@ -23,6 +23,11 @@ export async function follow(req: Request, res: Response): Promise<Response> {
   });
   if (!target) throw new ApiError(404, "User was not found.", "USER_NOT_FOUND");
 
+  const existingFollow = await prisma.follow.findUnique({
+    where: { followerId_followingId: { followerId, followingId } },
+    select: { id: true },
+  });
+
   const relation = await prisma.follow.upsert({
     where: { followerId_followingId: { followerId, followingId } },
     create: { followerId, followingId },
@@ -30,12 +35,14 @@ export async function follow(req: Request, res: Response): Promise<Response> {
     select: { id: true, createdAt: true },
   });
 
-  await createNotification({
-    recipientId: followingId,
-    actorId: followerId,
-    type: "FOLLOW",
-    entityId: followerId,
-  });
+  if (!existingFollow) {
+    await createNotification({
+      recipientId: followingId,
+      actorId: followerId,
+      type: "FOLLOW",
+      entityId: followerId,
+    });
+  }
 
   return res.status(201).json({
     success: true,
