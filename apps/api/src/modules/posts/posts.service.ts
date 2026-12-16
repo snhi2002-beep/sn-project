@@ -87,6 +87,12 @@ export async function listPosts(input: {
         },
       },
       tags: { include: { tag: { select: { id: true, name: true } } } },
+      reshareOf: {
+        include: {
+          author: { select: authorSelect },
+          _count: { select: { likes: true, comments: { where: { deletedAt: null } } } },
+        },
+      },
     },
   });
 
@@ -94,12 +100,13 @@ export async function listPosts(input: {
   const data = hasMore ? rows.slice(0, input.limit) : rows;
 
   return {
-    items: data.map(({ likes, _count, tags, ...post }) => ({
+    items: data.map(({ likes, _count, tags, reshareOf, ...post }) => ({
       ...post,
       likeCount: _count.likes,
       commentCount: _count.comments,
       isLiked: likes.length > 0,
       tags: tags.map((item) => item.tag),
+      reshareOf,
     })),
     nextCursor: hasMore ? data[data.length - 1]?.id ?? null : null,
   };
@@ -118,18 +125,25 @@ export async function getPost(postId: string, viewerId: string) {
         },
       },
       tags: { include: { tag: { select: { id: true, name: true } } } },
+      reshareOf: {
+        include: {
+          author: { select: authorSelect },
+          _count: { select: { likes: true, comments: { where: { deletedAt: null } } } },
+        },
+      },
     },
   });
 
   if (!post) throw new ApiError(404, "Post was not found.", "POST_NOT_FOUND");
 
-  const { likes, _count, tags, ...data } = post;
+  const { likes, _count, tags, reshareOf, ...data } = post;
   return {
     ...data,
     likeCount: _count.likes,
     commentCount: _count.comments,
     isLiked: likes.length > 0,
     tags: tags.map((item) => item.tag),
+    reshareOf,
   };
 }
 
@@ -390,4 +404,75 @@ export async function likeComment(commentId: string, userId: string): Promise<vo
 
 export async function unlikeComment(commentId: string, userId: string): Promise<void> {
   await prisma.commentLike.deleteMany({ where: { commentId, userId } });
+}
+
+
+export async function resharePost(
+  postId: string,
+  authorId: string,
+  caption: string,
+) {
+  const original = await prisma.post.findFirst({
+    where: { id: postId, deletedAt: null },
+    select: { id: true, authorId: true, reshareOfId: true },
+  });
+  if (!original) throw new ApiError(404, "Post was not found.", "POST_NOT_FOUND");
+
+  const originalPostId = original.reshareOfId ?? original.id;
+  const reshare = await prisma.post.create({
+    data: {
+      authorId,
+      content: caption,
+      reshareOfId: originalPostId,
+    },
+    include: {
+      author: { select: authorSelect },
+      reshareOf: {
+        include: { author: { select: authorSelect } },
+      },
+    },
+  });
+
+  if (original.authorId !== authorId) {
+    await createNotification({
+      recipientId: original.authorId,
+      actorId: authorId,
+      type: "POST_RESHARE",
+      entityId: originalPostId,
+    });
+  }
+
+  return reshare;
+}
+
+export async function reportComment(
+  commentId: string,
+  reporterId: string,
+  reason: "SPAM" | "ABUSE" | "HARASSMENT" | "HATE_SPEECH" | "MISINFORMATION" | "OTHER",
+  details?: string,
+): Promise<void> {
+  const comment = await prisma.comment.findFirst({
+    where: { id: commentId, deletedAt: null },
+    select: { id: true, authorId: true },
+  });
+  if (!comment) throw new ApiError(404, "Comment was not found.", "COMMENT_NOT_FOUND");
+  if (comment.authorId === reporterId) {
+    throw new ApiError(400, "You cannot report your own comment.");
+  }
+
+  try {
+    await prisma.contentReport.create({
+      data: { commentId, reporterId, reason, details },
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      throw new ApiError(409, "You have already reported this comment.", "DUPLICATE_REPORT");
+    }
+    throw error;
+  }
 }
