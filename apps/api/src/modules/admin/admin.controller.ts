@@ -1,6 +1,5 @@
 import type { Request, Response } from "express";
 
-import { ApiError } from "../../lib/api-error.ts";
 import { prisma } from "../../lib/prisma.ts";
 import { listReportsSchema, updateReportSchema } from "./admin.schemas.ts";
 
@@ -74,23 +73,3 @@ export async function getOverview(_req: Request, res: Response): Promise<Respons
   });
 }
 
-export async function closeOwnAccount(req: Request, res: Response): Promise<Response> {
-  if (!req.userId) throw new ApiError(401, "Authentication is required.");
-
-  const now = new Date();
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: req.userId },
-      data: { deletedAt: now, tokenVersion: { increment: 1 } },
-    }),
-    prisma.refreshToken.updateMany({
-      where: { userId: req.userId, revokedAt: null },
-      data: { revokedAt: now },
-    }),
-  ]);
-
-  return res.json({
-    success: true,
-    message: "Your account has been deactivated.",
-  });
-}
