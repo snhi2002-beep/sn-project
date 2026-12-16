@@ -140,6 +140,7 @@ Forgot-password requests always return a generic success response so the API doe
 | GET | `/users/:userId/posts` | A user's posts |
 | GET | `/users/:userId/followers` | Followers |
 | GET | `/users/:userId/following` | Following |
+| GET | `/users/:userId/presence` | Online state for accounts you follow |
 | POST | `/users/:userId/follow` | Follow |
 | DELETE | `/users/:userId/follow` | Unfollow |
 
@@ -219,6 +220,8 @@ Socket.IO uses the same short-lived access token. Connect with `auth: { accessTo
 
 | Event | Direction | Purpose |
 | --- | --- | --- |
+| `presence:check` | client → server | Check online state for followed accounts |
+| `presence:update` | server → user | Followed account became online/offline |
 | `conversation:join` | client → server | Join after server checks membership |
 | `conversation:leave` | client → server | Leave room |
 | `message:send` | client → server | Send through the same message service |
@@ -228,7 +231,7 @@ Socket.IO uses the same short-lived access token. Connect with `auth: { accessTo
 | `typing:stop` | client ↔ room | Stop typing indicator |
 | `notification:new` | server → user | New notification |
 
-The REST API remains available if a client does not use Socket.IO.
+Presence is held in memory per API process; use a shared presence adapter such as Redis before running multiple API instances. The REST API remains available if a client does not use Socket.IO.
 
 ## Environment variables
 
