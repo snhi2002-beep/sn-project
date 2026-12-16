@@ -11,7 +11,7 @@ import { searchRouter } from "../modules/search/search.routes.ts";
 import { socialRouter } from "../modules/social/social.routes.ts";
 import { usersRouter } from "../modules/users/users.routes.ts";
 
-export const apiRouter = Router();
+export const apiRouter: Router = Router();
 
 apiRouter.get("/", (_req, res) =>
   res.status(200).json({
