@@ -43,7 +43,7 @@ export function createApp(): Express {
 
   app.get("/message/:name", (req, res) => {
     return res.status(200).json({
-      message: \`hello \${req.params.name}\`,
+      message: `hello ${req.params.name}`,
     });
   });
 
