@@ -246,7 +246,7 @@ export async function deleteMessage(
 ): Promise<{ conversationId: string }> {
   const message = await prisma.message.findFirst({
     where: { id: messageId, deletedAt: null },
-    select: { id: true, senderId: true },
+    select: { id: true, senderId: true, conversationId: true },
   });
   if (!message) throw new ApiError(404, "Message was not found.", "MESSAGE_NOT_FOUND");
   if (message.senderId !== userId) {
