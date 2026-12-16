@@ -7,7 +7,7 @@ type AuthShellProps = {
   description: string;
   footerText: string;
   footerLinkText: string;
-  footerTo: "/login" | "/register";
+  footerTo: "/login" | "/register" | "/forgot-password";
   children: ReactNode;
 };
 
