@@ -11,10 +11,9 @@ function requireUserId(req: Request): string {
 }
 
 export async function list(req: Request, res: Response): Promise<Response> {
-  const userId = requireUserId(req);
   const query = listPostsSchema.parse(req.query);
   const data = await service.listPosts({
-    viewerId: userId,
+    viewerId: req.userId,
     limit: query.limit,
     cursor: query.cursor,
     query: query.q,
