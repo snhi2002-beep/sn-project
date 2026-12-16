@@ -43,6 +43,7 @@ jobs:
       CORS_ORIGINS: http://localhost:5173
       COOKIE_SECURE: "false"
       COOKIE_SAME_SITE: lax
+      RUN_DB_TESTS: "true"
 
     steps:
       - name: Check out repository
