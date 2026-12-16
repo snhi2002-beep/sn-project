@@ -422,6 +422,8 @@ export default function Home() {
   const [toastVisible, setToastVisible] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const clearMessageTarget = useCallback(() => setStartConversationWith(null), []);
+
   const notify = useCallback((message: string) => {
     setToastMessage(message);
     setToastVisible(true);
@@ -619,7 +621,7 @@ export default function Home() {
           </label>
           <div className="top-actions">
             <NotificationCenter />
-            <MessageCenter startConversationWith={startConversationWith} onConversationStarted={() => setStartConversationWith(null)} />
+            <MessageCenter startConversationWith={startConversationWith} onConversationStarted={clearMessageTarget} />
             <Link className="top-profile-link" to="/profile" title="Edit profile">
               <Avatar initials={currentPerson.initials} color={currentPerson.color} avatarUrl={user.avatarUrl} />
             </Link>
