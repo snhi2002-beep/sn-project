@@ -10,6 +10,7 @@ CREATE TABLE "users" (
     "email" VARCHAR(320) NOT NULL,
     "passwordHash" VARCHAR(255) NOT NULL,
     "role" "UserRole" NOT NULL DEFAULT 'USER',
+    "tokenVersion" INTEGER NOT NULL DEFAULT 0,
     "headline" VARCHAR(160),
     "bio" VARCHAR(600),
     "location" VARCHAR(120),
