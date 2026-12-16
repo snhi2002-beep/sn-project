@@ -226,6 +226,8 @@ Socket.IO uses the same short-lived access token. Connect with `auth: { accessTo
 | `conversation:leave` | client → server | Leave room |
 | `message:send` | client → server | Send through the same message service |
 | `message:new` | server → room | New persisted message |
+| `message:updated` | server → room | Edited message |
+| `message:deleted` | server → room | Deleted message |
 | `message:read` | client ↔ server | Read receipt |
 | `typing:start` | client ↔ room | Typing indicator |
 | `typing:stop` | client ↔ room | Stop typing indicator |
