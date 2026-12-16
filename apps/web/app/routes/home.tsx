@@ -277,7 +277,6 @@ function ResharedPost({ source }: { source: Person & { text: string } }) {
 
 function PostCard({
   post,
-  currentUserId,
   onLike,
   onComment,
   onCommentLike,
@@ -289,7 +288,6 @@ function PostCard({
   notify,
 }: {
   post: FeedPost;
-  currentUserId: string;
   onLike: (id: string, liked: boolean) => void;
   onComment: (postId: string, text: string, parentId?: string) => void;
   onCommentLike: (postId: string, commentId: string, liked: boolean) => void;
@@ -465,7 +463,7 @@ export default function Home() {
   }, [isLoading, user?.id, notify]);
 
   useEffect(() => {
-    if (isLoading || !user || !search.trim()) return;
+    if (isLoading || !user) return;
     const timer = setTimeout(() => {
       void refreshFeed(search).catch((error) => notify(error instanceof Error ? error.message : "Search failed."));
     }, 300);
@@ -666,7 +664,6 @@ export default function Home() {
               <PostCard
                 key={post.id}
                 post={post}
-                currentUserId={user.id}
                 onLike={(id, liked) => void likePost(id, liked)}
                 onComment={(id, text, parentId) => void addComment(id, text, parentId)}
                 onCommentLike={likeComment}
