@@ -7,4 +7,5 @@ export default [
   route("forgot-password", "routes/forgot-password.tsx"),
   route("reset-password", "routes/reset-password.tsx"),
   route("profile", "routes/profile.tsx"),
+  route("create-post", "routes/create-post.tsx"),
 ] satisfies RouteConfig;
