@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { requireRouteParam } from "../../lib/route-param.ts";
 import { ApiError } from "../../lib/api-error.ts";
 import { prisma } from "../../lib/prisma.ts";
 import { isUserOnline } from "../../lib/socket.ts";
@@ -63,7 +64,7 @@ export async function getMyStats(req: Request, res: Response): Promise<Response>
 
 export async function getProfile(req: Request, res: Response): Promise<Response> {
   const viewerId = requireUserId(req);
-  const profileId = req.params.userId;
+  const profileId = requireRouteParam(req, "userId");
 
   const profile = await prisma.user.findFirst({
     where: { id: profileId, deletedAt: null },
@@ -141,7 +142,7 @@ async function listConnections(
   res: Response,
   direction: "followers" | "following",
 ): Promise<Response> {
-  const profileId = req.params.userId;
+  const profileId = requireRouteParam(req, "userId");
   const query = paginationSchema.parse(req.query);
 
   const user = await prisma.user.findFirst({
@@ -185,7 +186,7 @@ export async function following(req: Request, res: Response): Promise<Response> 
 
 export async function getUserPosts(req: Request, res: Response): Promise<Response> {
   const viewerId = requireUserId(req);
-  const authorId = req.params.userId;
+  const authorId = requireRouteParam(req, "userId");
   const query = paginationSchema.parse(req.query);
 
   const rows = await prisma.post.findMany({
@@ -227,7 +228,7 @@ export async function getUserPosts(req: Request, res: Response): Promise<Respons
 
 export async function getPresence(req: Request, res: Response): Promise<Response> {
   const viewerId = requireUserId(req);
-  const targetId = req.params.userId;
+  const targetId = requireRouteParam(req, "userId");
 
   if (viewerId !== targetId) {
     const follows = await prisma.follow.findUnique({
