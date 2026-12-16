@@ -9,7 +9,7 @@
     "build": "prisma generate && tsc -p tsconfig.json",
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true }); require('node:fs').rmSync('src/generated/prisma', { recursive: true, force: true })\"",
     "start": "node --env-file-if-exists=.env ./dist/index.js",
-    "lint": "tsc --noEmit -p tsconfig.json && eslint \"src/**/*.ts\" --max-warnings 0",
+    "lint": "prisma generate && tsc --noEmit -p tsconfig.json && eslint \"src/**/*.ts\" --max-warnings 0",
     "test": "jest --runInBand --detectOpenHandles",
     "prisma:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
