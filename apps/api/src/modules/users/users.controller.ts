@@ -1,9 +1,6 @@
 import type { Request, Response } from "express";
-import { z } from "zod";
-
 import { ApiError } from "../../lib/api-error.ts";
 import { prisma } from "../../lib/prisma.ts";
-import { createNotification } from "../notifications/notifications.service.ts";
 import { updateProfileSchema, paginationSchema } from "./users.schemas.ts";
 
 const userPublicSelect = {
