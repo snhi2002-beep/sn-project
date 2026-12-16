@@ -10,9 +10,9 @@ const server = createServer(app);
 attachSocketServer(server);
 
 server.listen(env.port, env.host, () => {
-  console.info(\`Workbench API listening on http://localhost:\${env.port}\`);
-  console.info(\`Health check: http://localhost:\${env.port}/api/v1/health\`);
-  console.info(\`Socket.IO path: \${env.socketPath}\`);
+  console.info(`Workbench API listening on http://localhost:${env.port}`);
+  console.info(`Health check: http://localhost:${env.port}/api/v1/health`);
+  console.info(`Socket.IO path: ${env.socketPath}`);
   if (!env.smtpHost) {
     console.warn("SMTP_HOST is not configured. Reset links will be logged only in development.");
   }
@@ -29,7 +29,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (isShuttingDown) return;
   isShuttingDown = true;
 
-  console.info(\`\${signal} received. Shutting down gracefully...\`);
+  console.info(`${signal} received. Shutting down gracefully...`);
 
   const forceExit = setTimeout(() => {
     console.error("[api] Graceful shutdown timed out.");
