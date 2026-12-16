@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 import { Prisma } from "../generated/prisma/client.ts";
+import { ZodError } from "zod";
 
 import { ApiError } from "../lib/api-error.ts";
 
@@ -16,7 +17,15 @@ export const errorHandler: ErrorRequestHandler = (
   let message = "An unexpected error occurred.";
   let details: unknown;
 
-  if (error instanceof ApiError) {
+  if (error instanceof ZodError) {
+    statusCode = 400;
+    code = "VALIDATION_ERROR";
+    message = "Request validation failed.";
+    details = error.issues.map((issue) => ({
+      path: issue.path.join("."),
+      message: issue.message,
+    }));
+  } else if (error instanceof ApiError) {
     statusCode = error.statusCode;
     code = error.code;
     message = error.message;
