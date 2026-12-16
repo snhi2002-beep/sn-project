@@ -1,10 +1,21 @@
-import { createApp } from "./app.ts";
+import { createServer } from "node:http";
+
 import { env } from "./config/env.ts";
+import { closeSocketServer, attachSocketServer } from "./lib/socket.ts";
+import { prisma } from "./lib/prisma.ts";
+import { createApp } from "./app.ts";
 
 const app = createApp();
-const server = app.listen(env.port, () => {
-  console.info(`Workbench API listening on http://localhost:${env.port}`);
-  console.info(`Health check: http://localhost:${env.port}/api/v1/health`);
+const server = createServer(app);
+attachSocketServer(server);
+
+server.listen(env.port, env.host, () => {
+  console.info(\`Workbench API listening on http://localhost:\${env.port}\`);
+  console.info(\`Health check: http://localhost:\${env.port}/api/v1/health\`);
+  console.info(\`Socket.IO path: \${env.socketPath}\`);
+  if (!env.smtpHost) {
+    console.warn("SMTP_HOST is not configured. Reset links will be logged only in development.");
+  }
 });
 
 server.on("error", (error: NodeJS.ErrnoException) => {
@@ -14,21 +25,30 @@ server.on("error", (error: NodeJS.ErrnoException) => {
 
 let isShuttingDown = false;
 
-function shutdown(signal: NodeJS.Signals): void {
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (isShuttingDown) return;
   isShuttingDown = true;
 
-  console.info(`${signal} received. Closing HTTP server...`);
+  console.info(\`\${signal} received. Shutting down gracefully...\`);
 
-  server.close((error) => {
-    if (error) {
-      console.error("[api] Error while closing server:", error);
-      process.exitCode = 1;
-      return;
-    }
+  const forceExit = setTimeout(() => {
+    console.error("[api] Graceful shutdown timed out.");
+    process.exit(1);
+  }, 10_000);
+  forceExit.unref();
 
-    console.info("HTTP server closed.");
-  });
+  try {
+    await closeSocketServer();
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+    await prisma.$disconnect();
+    clearTimeout(forceExit);
+    console.info("[api] Shutdown complete.");
+  } catch (error) {
+    console.error("[api] Shutdown failed:", error);
+    process.exitCode = 1;
+  }
 }
 
 process.on("SIGINT", shutdown);
