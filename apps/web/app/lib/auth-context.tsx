@@ -63,6 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!accessToken) {
       setSocket(null);
+      if (!isLoading) setUser(null);
       return;
     }
 
@@ -106,24 +107,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    try {
-      await apiRequest("/auth/logout", {
-        method: "POST",
-        retryOnUnauthorized: false,
-      });
-    } finally {
-      setAccessToken(null);
-      setUser(null);
-    }
+    await apiRequest("/auth/logout", {
+      method: "POST",
+      retryOnUnauthorized: false,
+    });
+    setAccessToken(null);
+    setUser(null);
   }, []);
 
   const signOutEverywhere = useCallback(async () => {
-    try {
-      await apiRequest("/auth/logout-all", { method: "POST" });
-    } finally {
-      setAccessToken(null);
-      setUser(null);
-    }
+    await apiRequest("/auth/logout-all", { method: "POST" });
+    setAccessToken(null);
+    setUser(null);
   }, []);
 
   const updateUser = useCallback((nextUser: ApiUser) => {
