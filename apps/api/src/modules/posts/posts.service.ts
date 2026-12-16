@@ -87,7 +87,7 @@ export async function listPosts(input: {
         },
       },
       tags: { include: { tag: { select: { id: true, name: true } } } },
-      reshareOf: {
+      originalPost: {
         include: {
           author: { select: authorSelect },
           _count: { select: { likes: true, comments: { where: { deletedAt: null } } } },
@@ -100,13 +100,13 @@ export async function listPosts(input: {
   const data = hasMore ? rows.slice(0, input.limit) : rows;
 
   return {
-    items: data.map(({ likes, _count, tags, reshareOf, ...post }) => ({
+    items: data.map(({ likes, _count, tags, originalPost, ...post }) => ({
       ...post,
       likeCount: _count.likes,
       commentCount: _count.comments,
       isLiked: likes.length > 0,
       tags: tags.map((item) => item.tag),
-      reshareOf,
+      reshareOf: originalPost,
     })),
     nextCursor: hasMore ? data[data.length - 1]?.id ?? null : null,
   };
@@ -125,7 +125,7 @@ export async function getPost(postId: string, viewerId: string) {
         },
       },
       tags: { include: { tag: { select: { id: true, name: true } } } },
-      reshareOf: {
+      originalPost: {
         include: {
           author: { select: authorSelect },
           _count: { select: { likes: true, comments: { where: { deletedAt: null } } } },
@@ -136,14 +136,14 @@ export async function getPost(postId: string, viewerId: string) {
 
   if (!post) throw new ApiError(404, "Post was not found.", "POST_NOT_FOUND");
 
-  const { likes, _count, tags, reshareOf, ...data } = post;
+  const { likes, _count, tags, originalPost, ...data } = post;
   return {
     ...data,
     likeCount: _count.likes,
     commentCount: _count.comments,
     isLiked: likes.length > 0,
     tags: tags.map((item) => item.tag),
-    reshareOf,
+    reshareOf: originalPost,
   };
 }
 
@@ -437,7 +437,7 @@ export async function resharePost(
     },
     include: {
       author: { select: authorSelect },
-      reshareOf: {
+      originalPost: {
         include: { author: { select: authorSelect } },
       },
     },
