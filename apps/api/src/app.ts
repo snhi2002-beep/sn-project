@@ -64,7 +64,7 @@ export function createApp(): Express {
   // Preserve the two original starter endpoints.
   app.get("/status", (_req, res) => res.json({ ok: true }));
   app.get("/message/:name", (req, res) =>
-    res.json({ message: \`hello \${req.params.name}\` }),
+    res.json({ message: `hello ${req.params.name}` }),
   );
 
   app.use(notFoundHandler);
