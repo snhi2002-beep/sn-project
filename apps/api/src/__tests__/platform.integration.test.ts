@@ -12,8 +12,8 @@ const databaseSuite = runDatabaseTests ? describe : describe.skip;
 databaseSuite("Workbench persistent platform flows", () => {
   const app = createApp();
   const unique = randomUUID();
-  const firstEmail = \`workbench-first-\${unique}@example.test\`;
-  const secondEmail = \`workbench-second-\${unique}@example.test\`;
+  const firstEmail = `workbench-first-${unique}@example.test`;
+  const secondEmail = `workbench-second-${unique}@example.test`;
   const password = "A-strong-test-password-2026";
 
   let firstUserId = "";
@@ -24,7 +24,7 @@ databaseSuite("Workbench persistent platform flows", () => {
   let commentId = "";
   let conversationId = "";
 
-  const auth = (token: string) => ({ Authorization: \`Bearer \${token}\` });
+  const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
   beforeAll(async () => {
     const first = await supertest(app)
@@ -77,12 +77,12 @@ databaseSuite("Workbench persistent platform flows", () => {
     expect(createdPost.body.data.post.content).toContain("#postgresql");
 
     await supertest(app)
-      .post(\`/api/v1/posts/\${postId}/like\`)
+      .post(`/api/v1/posts/${postId}/like`)
       .set(auth(secondAccessToken))
       .expect(201);
 
     const createdComment = await supertest(app)
-      .post(\`/api/v1/posts/\${postId}/comments\`)
+      .post(`/api/v1/posts/${postId}/comments`)
       .set(auth(secondAccessToken))
       .send({ content: "This is a persistent comment." })
       .expect(201);
@@ -90,7 +90,7 @@ databaseSuite("Workbench persistent platform flows", () => {
     commentId = createdComment.body.data.comment.id;
 
     await supertest(app)
-      .post(\`/api/v1/posts/\${postId}/comments\`)
+      .post(`/api/v1/posts/${postId}/comments`)
       .set(auth(firstAccessToken))
       .send({
         content: "This is a reply.",
@@ -99,32 +99,32 @@ databaseSuite("Workbench persistent platform flows", () => {
       .expect(201);
 
     const commentList = await supertest(app)
-      .get(\`/api/v1/posts/\${postId}/comments\`)
+      .get(`/api/v1/posts/${postId}/comments`)
       .set(auth(firstAccessToken))
       .expect(200);
 
     expect(commentList.body.data.items[0].replies).toHaveLength(1);
 
     await supertest(app)
-      .post(\`/api/v1/posts/\${postId}/reshare\`)
+      .post(`/api/v1/posts/${postId}/reshare`)
       .set(auth(secondAccessToken))
       .send({ content: "Sharing this with my network." })
       .expect(201);
 
     await supertest(app)
-      .post(\`/api/v1/posts/\${postId}/report\`)
+      .post(`/api/v1/posts/${postId}/report`)
       .set(auth(secondAccessToken))
       .send({ reason: "SPAM", details: "Integration report." })
       .expect(201);
 
     await supertest(app)
-      .post(\`/api/v1/posts/comments/\${commentId}/report\`)
+      .post(`/api/v1/posts/comments/${commentId}/report`)
       .set(auth(firstAccessToken))
       .send({ reason: "OTHER" })
       .expect(201);
 
     await supertest(app)
-      .post(\`/api/v1/users/\${firstUserId}/follow\`)
+      .post(`/api/v1/users/${firstUserId}/follow`)
       .set(auth(secondAccessToken))
       .expect(201);
 
@@ -151,7 +151,7 @@ databaseSuite("Workbench persistent platform flows", () => {
     conversationId = conversation.body.data.conversation.id;
 
     const sentMessage = await supertest(app)
-      .post(\`/api/v1/conversations/\${conversationId}/messages\`)
+      .post(`/api/v1/conversations/${conversationId}/messages`)
       .set(auth(secondAccessToken))
       .send({ content: "Persistent integration message." })
       .expect(201);
@@ -170,18 +170,18 @@ databaseSuite("Workbench persistent platform flows", () => {
     ).toBe(1);
 
     await supertest(app)
-      .post(\`/api/v1/conversations/\${conversationId}/read\`)
+      .post(`/api/v1/conversations/${conversationId}/read`)
       .set(auth(firstAccessToken))
       .expect(200);
 
     await supertest(app)
-      .patch(\`/api/v1/messages/\${messageId}\`)
+      .patch(`/api/v1/messages/${messageId}`)
       .set(auth(secondAccessToken))
       .send({ content: "Edited persistent message." })
       .expect(200);
 
     const history = await supertest(app)
-      .get(\`/api/v1/conversations/\${conversationId}/messages\`)
+      .get(`/api/v1/conversations/${conversationId}/messages`)
       .set(auth(firstAccessToken))
       .expect(200);
 
