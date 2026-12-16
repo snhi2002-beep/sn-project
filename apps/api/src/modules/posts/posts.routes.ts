@@ -17,6 +17,7 @@ postsRouter.delete("/:postId", controller.remove);
 postsRouter.post("/:postId/like", controller.like);
 postsRouter.delete("/:postId/like", controller.unlike);
 postsRouter.post("/:postId/view", controller.view);
+postsRouter.post("/:postId/reshare", controller.reshare);
 
 postsRouter.get("/:postId/comments", controller.listComments);
 postsRouter.post("/:postId/comments", validateBody(createCommentSchema), controller.createComment);
@@ -24,3 +25,4 @@ postsRouter.patch("/comments/:commentId", validateBody(updateCommentSchema), con
 postsRouter.delete("/comments/:commentId", controller.deleteComment);
 postsRouter.post("/comments/:commentId/like", controller.likeComment);
 postsRouter.delete("/comments/:commentId/like", controller.unlikeComment);
+postsRouter.post("/comments/:commentId/report", controller.reportComment);
