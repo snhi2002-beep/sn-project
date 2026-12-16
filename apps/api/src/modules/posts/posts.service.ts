@@ -452,7 +452,8 @@ export async function resharePost(
     });
   }
 
-  return reshare;
+  const { originalPost, ...resharedPost } = reshare;
+  return { ...resharedPost, reshareOf: originalPost };
 }
 
 export async function reportComment(
