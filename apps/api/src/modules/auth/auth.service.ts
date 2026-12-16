@@ -58,6 +58,14 @@ async function createSession(
   meta: SessionMeta,
   familyId = randomUUID(),
 ): Promise<SessionResult> {
+  const currentUser = await prisma.user.findFirst({
+    where: { id: user.id, deletedAt: null },
+    select: { role: true, tokenVersion: true },
+  });
+  if (!currentUser) {
+    throw new ApiError(404, "User account was not found.", "USER_NOT_FOUND");
+  }
+
   const refreshToken = createOpaqueToken();
 
   await prisma.refreshToken.create({
@@ -73,7 +81,11 @@ async function createSession(
 
   return {
     user,
-    accessToken: await createAccessToken({ userId: user.id, role: user.role }),
+    accessToken: await createAccessToken({
+      userId: user.id,
+      role: currentUser.role,
+      tokenVersion: currentUser.tokenVersion,
+    }),
     refreshToken,
   };
 }
@@ -146,7 +158,11 @@ export async function rotateRefreshToken(
   const tokenHash = hashOpaqueToken(rawToken);
   const stored = await prisma.refreshToken.findUnique({
     where: { tokenHash },
-    include: { user: { select: { ...publicUserSelect, deletedAt: true } } },
+    include: {
+      user: {
+        select: { ...publicUserSelect, deletedAt: true, tokenVersion: true },
+      },
+    },
   });
 
   if (!stored) {
@@ -210,6 +226,7 @@ export async function rotateRefreshToken(
     accessToken: await createAccessToken({
       userId: stored.user.id,
       role: stored.user.role,
+      tokenVersion: stored.user.tokenVersion,
     }),
     refreshToken: nextToken,
   };
@@ -225,10 +242,17 @@ export async function logout(rawToken: string | undefined): Promise<void> {
 }
 
 export async function logoutAll(userId: string): Promise<void> {
-  await prisma.refreshToken.updateMany({
-    where: { userId, revokedAt: null },
-    data: { revokedAt: new Date() },
-  });
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: now },
+    }),
+    prisma.user.update({
+      where: { id: userId },
+      data: { tokenVersion: { increment: 1 } },
+    }),
+  ]);
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
@@ -293,7 +317,10 @@ export async function resetPassword(token: string, password: string): Promise<vo
 
     await tx.user.update({
       where: { id: reset.userId },
-      data: { passwordHash: newPasswordHash },
+      data: {
+        passwordHash: newPasswordHash,
+        tokenVersion: { increment: 1 },
+      },
     });
 
     await tx.refreshToken.updateMany({
@@ -331,7 +358,10 @@ export async function changePassword(
   await prisma.$transaction([
     prisma.user.update({
       where: { id: userId },
-      data: { passwordHash: await hashPassword(newPassword) },
+      data: {
+        passwordHash: await hashPassword(newPassword),
+        tokenVersion: { increment: 1 },
+      },
     }),
     prisma.refreshToken.updateMany({
       where: { userId, revokedAt: null },
