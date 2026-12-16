@@ -39,8 +39,15 @@ export function attachSocketServer(server: HttpServer): SocketServer {
       const token = socket.handshake.auth?.accessToken;
       if (typeof token !== "string" || token.length < 20) return next(new Error("Authentication required."));
       const claims = await verifyAccessToken(token);
+      const user = await prisma.user.findFirst({
+        where: { id: claims.userId, deletedAt: null },
+        select: { role: true, tokenVersion: true },
+      });
+      if (!user || user.tokenVersion !== claims.tokenVersion) {
+        return next(new Error("Session has been revoked."));
+      }
       socket.data.userId = claims.userId;
-      socket.data.role = claims.role;
+      socket.data.role = user.role;
       return next();
     } catch {
       return next(new Error("Unauthorized."));
@@ -82,8 +89,8 @@ export function attachSocketServer(server: HttpServer): SocketServer {
       if (!(await isConversationParticipant(conversationId, userId))) return;
       socket.to(`conversation:${conversationId}`).emit(event, { conversationId, userId });
     };
-    socket.on("typing:start", (payload: unknown) => void handleTyping(payload, "typing:start"));
-    socket.on("typing:stop", (payload: unknown) => void handleTyping(payload, "typing:stop"));
+    socket.on("typing:start", (payload: unknown) => void handleTyping(payload, "typing:start").catch(() => undefined));
+    socket.on("typing:stop", (payload: unknown) => void handleTyping(payload, "typing:stop").catch(() => undefined));
 
     socket.on("message:send", async (payload: unknown, ack?: Ack) => {
       try {
