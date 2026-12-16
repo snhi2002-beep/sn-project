@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import type { Route } from "./+types/home";
+import { MessageCenter } from "../components/message-center";
 
 type Person = {
   name: string;
@@ -838,6 +839,7 @@ export default function Home() {
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
+          <MessageCenter />
         </div>
       </header>
 
