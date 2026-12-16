@@ -6,6 +6,7 @@ import { rateLimit } from "express-rate-limit";
 import morgan from "morgan";
 
 import { env } from "./config/env.ts";
+import { ApiError } from "./lib/api-error.ts";
 import { errorHandler } from "./middleware/error-handler.middleware.ts";
 import { notFoundHandler } from "./middleware/not-found.middleware.ts";
 import { requestId } from "./middleware/request-id.middleware.ts";
@@ -25,7 +26,7 @@ export function createApp(): Express {
           callback(null, true);
           return;
         }
-        callback(new Error("Origin is not allowed by CORS."));
+        callback(new ApiError(403, "Origin is not allowed by CORS.", "CORS_ORIGIN_REJECTED"));
       },
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
