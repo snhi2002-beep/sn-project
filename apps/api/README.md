@@ -14,118 +14,118 @@ The API is intentionally independent from the React frontend. No frontend proxy 
 
 Run this from the repository root:
 
-\`\`\`powershell
+```powershell
 docker compose -f docker-compose.dev.yml up -d
-\`\`\`
+```
 
 This starts:
 
 | Service | Address |
 | --- | --- |
-| PostgreSQL | \`localhost:5432\` |
-| Mailpit SMTP | \`localhost:1025\` |
-| Mailpit inbox | \`http://localhost:8025\` |
+| PostgreSQL | `localhost:5432` |
+| Mailpit SMTP | `localhost:1025` |
+| Mailpit inbox | `http://localhost:8025` |
 
-PostgreSQL data is persisted in the \`workbench_postgres_data\` Docker volume.
+PostgreSQL data is persisted in the `workbench_postgres_data` Docker volume.
 
 ## 2. Install dependencies
 
 From the repository root:
 
-\`\`\`powershell
+```powershell
 pnpm install
-\`\`\`
+```
 
-This refreshes \`pnpm-lock.yaml\` for the new Prisma and API dependencies. Commit the updated lockfile before using frozen-lockfile CI or deployments.
+This refreshes `pnpm-lock.yaml` for the new Prisma and API dependencies. Commit the updated lockfile before using frozen-lockfile CI or deployments.
 
 ## 3. Configure the API
 
 Copy the example environment file:
 
-\`\`\`powershell
+```powershell
 Copy-Item apps/api/.env.example apps/api/.env
-\`\`\`
+```
 
 The example points at the local Docker PostgreSQL and Mailpit containers.
 
-For production, provide a strong random \`JWT_ACCESS_SECRET\`, a private PostgreSQL connection string, an HTTPS frontend URL, secure cookie settings, and real SMTP credentials. Do not commit \`.env\`.
+For production, provide a strong random `JWT_ACCESS_SECRET`, a private PostgreSQL connection string, an HTTPS frontend URL, secure cookie settings, and real SMTP credentials. Do not commit `.env`.
 
 ## 4. Generate Prisma Client and apply migrations
 
-\`\`\`powershell
+```powershell
 pnpm --filter api prisma:generate
 pnpm --filter api db:migrate:deploy
-\`\`\`
+```
 
 For schema development, create a migration with:
 
-\`\`\`powershell
+```powershell
 pnpm --filter api db:migrate:dev --name describe_your_change
-\`\`\`
+```
 
 Open Prisma Studio:
 
-\`\`\`powershell
+```powershell
 pnpm --filter api db:studio
-\`\`\`
+```
 
 ## 5. Run the API
 
-\`\`\`powershell
+```powershell
 pnpm --filter api dev
-\`\`\`
+```
 
-The API listens on \`http://localhost:3001\`.
+The API listens on `http://localhost:3001`.
 
 Health check:
 
-\`\`\`text
+```text
 GET http://localhost:3001/api/v1/health
-\`\`\`
+```
 
 ## 6. Build and test
 
-\`\`\`powershell
+```powershell
 pnpm --filter api build
 pnpm --filter api lint
 pnpm --filter api test
-\`\`\`
+```
 
 The integration tests use the configured PostgreSQL database. Use a dedicated test database, not production data.
 
 ## API overview
 
-All versioned endpoints are mounted below \`/api/v1\`. Protected endpoints require:
+All versioned endpoints are mounted below `/api/v1`. Protected endpoints require:
 
-\`\`\`http
+```http
 Authorization: Bearer <access-token>
-\`\`\`
+```
 
-The refresh token is set only in the \`HttpOnly\` cookie named by \`REFRESH_COOKIE_NAME\`. The browser client must send credentials for refresh/logout requests.
+The refresh token is set only in the `HttpOnly` cookie named by `REFRESH_COOKIE_NAME`. The browser client must send credentials for refresh/logout requests.
 
 ### Authentication
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | \`/auth/register\` | Create account and session |
-| POST | \`/auth/login\` | Sign in |
-| POST | \`/auth/refresh\` | Rotate refresh token and issue access token |
-| POST | \`/auth/logout\` | Revoke current refresh token |
-| POST | \`/auth/logout-all\` | Revoke all user sessions |
-| GET | \`/auth/me\` | Current user |
-| POST | \`/auth/forgot-password\` | Request reset email |
-| POST | \`/auth/reset-password\` | Consume one-time reset token |
-| POST | \`/auth/change-password\` | Change password while signed in |
+| POST | `/auth/register` | Create account and session |
+| POST | `/auth/login` | Sign in |
+| POST | `/auth/refresh` | Rotate refresh token and issue access token |
+| POST | `/auth/logout` | Revoke current refresh token |
+| POST | `/auth/logout-all` | Revoke all user sessions |
+| GET | `/auth/me` | Current user |
+| POST | `/auth/forgot-password` | Request reset email |
+| POST | `/auth/reset-password` | Consume one-time reset token |
+| POST | `/auth/change-password` | Change password while signed in |
 
 Registration body:
 
-\`\`\`json
+```json
 {
   "fullName": "Alex Rivera",
   "email": "alex@example.com",
   "password": "a-long-password"
 }
-\`\`\`
+```
 
 Forgot-password requests always return a generic success response so the API does not disclose whether an email is registered. Reset tokens are stored as SHA-256 hashes and expire after 30 minutes. In development without SMTP, the reset URL is written to the API terminal; in production SMTP must be configured.
 
@@ -133,51 +133,51 @@ Forgot-password requests always return a generic success response so the API doe
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| PATCH | \`/users/me\` | Update current profile |
-| GET | \`/users/me/stats\` | Posts, profile views, impressions, followers, following |
-| GET | \`/users/suggestions\` | Suggested accounts |
-| GET | \`/users/:userId\` | Public profile |
-| GET | \`/users/:userId/posts\` | A user's posts |
-| GET | \`/users/:userId/followers\` | Followers |
-| GET | \`/users/:userId/following\` | Following |
-| POST | \`/users/:userId/follow\` | Follow |
-| DELETE | \`/users/:userId/follow\` | Unfollow |
+| PATCH | `/users/me` | Update current profile |
+| GET | `/users/me/stats` | Posts, profile views, impressions, followers, following |
+| GET | `/users/suggestions` | Suggested accounts |
+| GET | `/users/:userId` | Public profile |
+| GET | `/users/:userId/posts` | A user's posts |
+| GET | `/users/:userId/followers` | Followers |
+| GET | `/users/:userId/following` | Following |
+| POST | `/users/:userId/follow` | Follow |
+| DELETE | `/users/:userId/follow` | Unfollow |
 
 ### Feed and comments
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | \`/posts\` | Cursor-paginated feed; optional \`q\` |
-| POST | \`/posts\` | Publish a post |
-| GET | \`/posts/:postId\` | Read a post |
-| PATCH | \`/posts/:postId\` | Edit own post (admin may moderate) |
-| DELETE | \`/posts/:postId\` | Soft-delete own post (admin may moderate) |
-| POST | \`/posts/:postId/like\` | Like |
-| DELETE | \`/posts/:postId/like\` | Unlike |
-| POST | \`/posts/:postId/view\` | Record a unique-user view count |
-| GET | \`/posts/:postId/comments\` | Read comments and replies |
-| POST | \`/posts/:postId/comments\` | Add comment or reply |
-| PATCH | \`/posts/comments/:commentId\` | Edit own comment |
-| DELETE | \`/posts/comments/:commentId\` | Delete own comment and replies |
-| POST | \`/posts/comments/:commentId/like\` | Like comment |
-| DELETE | \`/posts/comments/:commentId/like\` | Unlike comment |
+| GET | `/posts` | Cursor-paginated feed; optional `q` |
+| POST | `/posts` | Publish a post |
+| GET | `/posts/:postId` | Read a post |
+| PATCH | `/posts/:postId` | Edit own post (admin may moderate) |
+| DELETE | `/posts/:postId` | Soft-delete own post (admin may moderate) |
+| POST | `/posts/:postId/like` | Like |
+| DELETE | `/posts/:postId/like` | Unlike |
+| POST | `/posts/:postId/view` | Record a unique-user view count |
+| GET | `/posts/:postId/comments` | Read comments and replies |
+| POST | `/posts/:postId/comments` | Add comment or reply |
+| PATCH | `/posts/comments/:commentId` | Edit own comment |
+| DELETE | `/posts/comments/:commentId` | Delete own comment and replies |
+| POST | `/posts/comments/:commentId/like` | Like comment |
+| DELETE | `/posts/comments/:commentId/like` | Unlike comment |
 
 Post body:
 
-\`\`\`json
+```json
 {
   "content": "A useful update for the Workbench community #engineering"
 }
-\`\`\`
+```
 
 Comment body:
 
-\`\`\`json
+```json
 {
   "content": "Great point.",
   "parentId": null
 }
-\`\`\`
+```
 
 Only one reply level is currently allowed: replies must reference a top-level comment.
 
@@ -185,45 +185,45 @@ Only one reply level is currently allowed: replies must reference a top-level co
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | \`/search?q=design\` | Search people and posts |
-| GET | \`/search/trending\` | Popular tags and posts |
-| GET | \`/notifications\` | Notifications and unread count |
-| PATCH | \`/notifications/read-all\` | Mark all read |
-| PATCH | \`/notifications/:notificationId/read\` | Mark one read |
+| GET | `/search?q=design` | Search people and posts |
+| GET | `/search/trending` | Popular tags and posts |
+| GET | `/notifications` | Notifications and unread count |
+| PATCH | `/notifications/read-all` | Mark all read |
+| PATCH | `/notifications/:notificationId/read` | Mark one read |
 
 ### Messaging
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | \`/conversations\` | List conversations and unread counts |
-| POST | \`/conversations\` | Create or find a direct conversation |
-| GET | \`/conversations/:conversationId\` | Conversation details |
-| GET | \`/conversations/:conversationId/messages\` | Cursor-paginated history |
-| POST | \`/conversations/:conversationId/messages\` | Send message |
-| POST | \`/conversations/:conversationId/read\` | Update read state |
-| PATCH | \`/messages/:messageId\` | Edit own message |
-| DELETE | \`/messages/:messageId\` | Soft-delete own message |
+| GET | `/conversations` | List conversations and unread counts |
+| POST | `/conversations` | Create or find a direct conversation |
+| GET | `/conversations/:conversationId` | Conversation details |
+| GET | `/conversations/:conversationId/messages` | Cursor-paginated history |
+| POST | `/conversations/:conversationId/messages` | Send message |
+| POST | `/conversations/:conversationId/read` | Update read state |
+| PATCH | `/messages/:messageId` | Edit own message |
+| DELETE | `/messages/:messageId` | Soft-delete own message |
 
 Create direct conversation:
 
-\`\`\`json
+```json
 {
   "participantId": "a-user-uuid"
 }
-\`\`\`
+```
 
-Socket.IO uses the same short-lived access token. Connect with \`auth: { accessToken }\` and the configured \`SOCKET_PATH\`.
+Socket.IO uses the same short-lived access token. Connect with `auth: { accessToken }` and the configured `SOCKET_PATH`.
 
 | Event | Direction | Purpose |
 | --- | --- | --- |
-| \`conversation:join\` | client → server | Join after server checks membership |
-| \`conversation:leave\` | client → server | Leave room |
-| \`message:send\` | client → server | Send through the same message service |
-| \`message:new\` | server → room | New persisted message |
-| \`message:read\` | client ↔ server | Read receipt |
-| \`typing:start\` | client ↔ room | Typing indicator |
-| \`typing:stop\` | client ↔ room | Stop typing indicator |
-| \`notification:new\` | server → user | New notification |
+| `conversation:join` | client → server | Join after server checks membership |
+| `conversation:leave` | client → server | Leave room |
+| `message:send` | client → server | Send through the same message service |
+| `message:new` | server → room | New persisted message |
+| `message:read` | client ↔ server | Read receipt |
+| `typing:start` | client ↔ room | Typing indicator |
+| `typing:stop` | client ↔ room | Stop typing indicator |
+| `notification:new` | server → user | New notification |
 
 The REST API remains available if a client does not use Socket.IO.
 
@@ -231,25 +231,25 @@ The REST API remains available if a client does not use Socket.IO.
 
 | Variable | Purpose |
 | --- | --- |
-| \`NODE_ENV\` | Runtime mode |
-| \`PORT\`, \`HOST\` | HTTP listener |
-| \`FRONTEND_URL\` | Password reset link origin |
-| \`CORS_ORIGINS\` | Comma-separated allowed origins |
-| \`DATABASE_URL\` | PostgreSQL connection string |
-| \`DATABASE_POOL_MAX\` | PostgreSQL pool size |
-| \`JWT_ACCESS_SECRET\` | HMAC signing secret (32+ random characters) |
-| \`JWT_ISSUER\` | JWT issuer claim |
-| \`ACCESS_TOKEN_TTL_SECONDS\` | Access token lifetime |
-| \`REFRESH_TOKEN_TTL_DAYS\` | Refresh session lifetime |
-| \`REFRESH_COOKIE_NAME\` | HttpOnly cookie name |
-| \`COOKIE_SECURE\` | Secure cookie flag |
-| \`COOKIE_SAME_SITE\` | Cookie SameSite policy |
-| \`SMTP_HOST\`, \`SMTP_PORT\` | SMTP server |
-| \`SMTP_USER\`, \`SMTP_PASS\` | Optional SMTP credentials |
-| \`SMTP_SECURE\` | TLS SMTP setting |
-| \`MAIL_FROM\` | Sender identity |
-| \`SOCKET_PATH\` | Socket.IO endpoint |
-| \`AUTH_RATE_LIMIT_MAX\` | Auth attempts per 15-minute window |
+| `NODE_ENV` | Runtime mode |
+| `PORT`, `HOST` | HTTP listener |
+| `FRONTEND_URL` | Password reset link origin |
+| `CORS_ORIGINS` | Comma-separated allowed origins |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `DATABASE_POOL_MAX` | PostgreSQL pool size |
+| `JWT_ACCESS_SECRET` | HMAC signing secret (32+ random characters) |
+| `JWT_ISSUER` | JWT issuer claim |
+| `ACCESS_TOKEN_TTL_SECONDS` | Access token lifetime |
+| `REFRESH_TOKEN_TTL_DAYS` | Refresh session lifetime |
+| `REFRESH_COOKIE_NAME` | HttpOnly cookie name |
+| `COOKIE_SECURE` | Secure cookie flag |
+| `COOKIE_SAME_SITE` | Cookie SameSite policy |
+| `SMTP_HOST`, `SMTP_PORT` | SMTP server |
+| `SMTP_USER`, `SMTP_PASS` | Optional SMTP credentials |
+| `SMTP_SECURE` | TLS SMTP setting |
+| `MAIL_FROM` | Sender identity |
+| `SOCKET_PATH` | Socket.IO endpoint |
+| `AUTH_RATE_LIMIT_MAX` | Auth attempts per 15-minute window |
 
 ## Security notes
 
