@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { requireRouteParam } from "../../lib/route-param.ts";
 import { z } from "zod";
 
 import { ApiError } from "../../lib/api-error.ts";
@@ -27,13 +28,13 @@ export async function create(req: Request, res: Response): Promise<Response> {
 }
 
 export async function get(req: Request, res: Response): Promise<Response> {
-  const post = await service.getPost(req.params.postId, requireUserId(req));
+  const post = await service.getPost(requireRouteParam(req, "postId"), requireUserId(req));
   return res.json({ success: true, data: { post } });
 }
 
 export async function update(req: Request, res: Response): Promise<Response> {
   const post = await service.updatePost(
-    req.params.postId,
+    requireRouteParam(req, "postId"),
     requireUserId(req),
     updatePostSchema.parse(req.body).content,
     req.userRole === "ADMIN",
@@ -42,22 +43,22 @@ export async function update(req: Request, res: Response): Promise<Response> {
 }
 
 export async function remove(req: Request, res: Response): Promise<Response> {
-  await service.deletePost(req.params.postId, requireUserId(req), req.userRole === "ADMIN");
+  await service.deletePost(requireRouteParam(req, "postId"), requireUserId(req), req.userRole === "ADMIN");
   return res.json({ success: true, message: "Post deleted." });
 }
 
 export async function like(req: Request, res: Response): Promise<Response> {
-  await service.likePost(req.params.postId, requireUserId(req));
+  await service.likePost(requireRouteParam(req, "postId"), requireUserId(req));
   return res.status(201).json({ success: true, message: "Post liked." });
 }
 
 export async function unlike(req: Request, res: Response): Promise<Response> {
-  await service.unlikePost(req.params.postId, requireUserId(req));
+  await service.unlikePost(requireRouteParam(req, "postId"), requireUserId(req));
   return res.json({ success: true, message: "Post unliked." });
 }
 
 export async function view(req: Request, res: Response): Promise<Response> {
-  await service.recordPostView(req.params.postId, requireUserId(req));
+  await service.recordPostView(requireRouteParam(req, "postId"), requireUserId(req));
   return res.status(204).send();
 }
 
@@ -68,7 +69,7 @@ export async function listComments(req: Request, res: Response): Promise<Respons
   }).parse(req.query);
 
   const data = await service.listComments(
-    req.params.postId,
+    requireRouteParam(req, "postId"),
     requireUserId(req),
     query.limit,
     query.cursor,
@@ -79,7 +80,7 @@ export async function listComments(req: Request, res: Response): Promise<Respons
 export async function createComment(req: Request, res: Response): Promise<Response> {
   const input = createCommentSchema.parse(req.body);
   const comment = await service.createComment(
-    req.params.postId,
+    requireRouteParam(req, "postId"),
     requireUserId(req),
     input.content,
     input.parentId,
@@ -89,7 +90,7 @@ export async function createComment(req: Request, res: Response): Promise<Respon
 
 export async function updateComment(req: Request, res: Response): Promise<Response> {
   const comment = await service.updateComment(
-    req.params.commentId,
+    requireRouteParam(req, "commentId"),
     requireUserId(req),
     updateCommentSchema.parse(req.body).content,
     req.userRole === "ADMIN",
@@ -98,17 +99,17 @@ export async function updateComment(req: Request, res: Response): Promise<Respon
 }
 
 export async function deleteComment(req: Request, res: Response): Promise<Response> {
-  await service.deleteComment(req.params.commentId, requireUserId(req), req.userRole === "ADMIN");
+  await service.deleteComment(requireRouteParam(req, "commentId"), requireUserId(req), req.userRole === "ADMIN");
   return res.json({ success: true, message: "Comment deleted." });
 }
 
 export async function likeComment(req: Request, res: Response): Promise<Response> {
-  await service.likeComment(req.params.commentId, requireUserId(req));
+  await service.likeComment(requireRouteParam(req, "commentId"), requireUserId(req));
   return res.status(201).json({ success: true, message: "Comment liked." });
 }
 
 export async function unlikeComment(req: Request, res: Response): Promise<Response> {
-  await service.unlikeComment(req.params.commentId, requireUserId(req));
+  await service.unlikeComment(requireRouteParam(req, "commentId"), requireUserId(req));
   return res.json({ success: true, message: "Comment unliked." });
 }
 
@@ -116,7 +117,7 @@ export async function unlikeComment(req: Request, res: Response): Promise<Respon
 export async function reshare(req: Request, res: Response): Promise<Response> {
   const input = createReshareSchema.parse(req.body ?? {});
   const post = await service.resharePost(
-    req.params.postId,
+    requireRouteParam(req, "postId"),
     requireUserId(req),
     input.content,
   );
@@ -130,7 +131,7 @@ export async function reshare(req: Request, res: Response): Promise<Response> {
 export async function reportComment(req: Request, res: Response): Promise<Response> {
   const input = createReportSchema.parse(req.body ?? {});
   await service.reportComment(
-    req.params.commentId,
+    requireRouteParam(req, "commentId"),
     requireUserId(req),
     input.reason,
     input.details,
@@ -145,7 +146,7 @@ export async function reportComment(req: Request, res: Response): Promise<Respon
 export async function reportPost(req: Request, res: Response): Promise<Response> {
   const input = createReportSchema.parse(req.body ?? {});
   await service.reportPost(
-    req.params.postId,
+    requireRouteParam(req, "postId"),
     requireUserId(req),
     input.reason,
     input.details,
