@@ -5,7 +5,7 @@ import { validateBody } from "../../middleware/validate.middleware.ts";
 import { createCommentSchema, createPostSchema, updateCommentSchema, updatePostSchema } from "./posts.schemas.ts";
 import * as controller from "./posts.controller.ts";
 
-export const postsRouter = Router();
+export const postsRouter: Router = Router();
 
 postsRouter.get("/", optionalAuth, controller.list);
 postsRouter.use(requireAuth);
