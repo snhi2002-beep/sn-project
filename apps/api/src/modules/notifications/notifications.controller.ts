@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { requireRouteParam } from "../../lib/route-param.ts";
 import { z } from "zod";
 
 import { ApiError } from "../../lib/api-error.ts";
@@ -28,7 +29,7 @@ export async function list(req: Request, res: Response): Promise<Response> {
 
 export async function markRead(req: Request, res: Response): Promise<Response> {
   if (!req.userId) throw new ApiError(401, "Authentication is required.");
-  await service.markNotificationRead(req.userId, req.params.notificationId);
+  await service.markNotificationRead(req.userId, requireRouteParam(req, "notificationId"));
   return res.json({ success: true, message: "Notification marked as read." });
 }
 
