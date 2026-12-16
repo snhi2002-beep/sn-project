@@ -2,11 +2,22 @@ import { z } from "zod";
 
 const normalizedEmail = z.string().trim().email().max(320).transform((value) => value.toLowerCase());
 
-export const registerSchema = z.object({
-  fullName: z.string().trim().min(2).max(100),
-  email: normalizedEmail,
-  password: z.string().min(8).max(128),
-});
+export const registerSchema = z
+  .object({
+    fullName: z.string().trim().min(2).max(100).optional(),
+    name: z.string().trim().min(2).max(100).optional(),
+    email: normalizedEmail,
+    password: z.string().min(8).max(128),
+  })
+  .transform(({ fullName, name, email, password }) => ({
+    fullName: fullName ?? name ?? "",
+    email,
+    password,
+  }))
+  .refine((value) => value.fullName.length >= 2, {
+    message: "Full name must contain at least 2 characters.",
+    path: ["fullName"],
+  });
 
 export const loginSchema = z.object({
   email: normalizedEmail,
