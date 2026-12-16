@@ -429,9 +429,7 @@ export default function Home() {
   const [trending, setTrending] = useState<{ id: string; name: string; postCount: number }[]>([]);
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [search, setSearch] = useState("");
-  const [draft, setDraft] = useState("");
   const [loadingFeed, setLoadingFeed] = useState(true);
-  const [publishing, setPublishing] = useState(false);
   const [startConversationWith, setStartConversationWith] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState("");
   const [toastVisible, setToastVisible] = useState(false);
@@ -505,27 +503,6 @@ export default function Home() {
     }
   }, [user?.id, notify]);
 
-  const publishPost = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const content = draft.trim();
-    if (!content || publishing) return;
-    setPublishing(true);
-    try {
-      await apiRequest("/posts", { method: "POST", body: { content } });
-      setDraft("");
-      setSearch("");
-      await refreshFeed();
-      if (user) {
-        const nextStats = await apiData<ProfileStats>("/users/me/stats");
-        setStats(nextStats);
-      }
-      notify("Your post has been published.");
-    } catch (error) {
-      notify(error instanceof Error ? error.message : "Your post could not be published.");
-    } finally {
-      setPublishing(false);
-    }
-  };
 
   const recordPostView = useCallback((postId: string) => {
     if (!user?.id) return;
