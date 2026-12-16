@@ -1,8 +1,13 @@
 import type { RequestHandler } from "express";
 
-export const notFoundHandler: RequestHandler = (req, res) => {
-  return res.status(404).json({
-    success: false,
-    message: `Route not found: ${req.method} ${req.originalUrl}`,
-  });
+import { ApiError } from "../lib/api-error.ts";
+
+export const notFoundHandler: RequestHandler = (req, _res, next) => {
+  return next(
+    new ApiError(
+      404,
+      `Route not found: ${req.method} ${req.originalUrl}`,
+      "ROUTE_NOT_FOUND",
+    ),
+  );
 };
