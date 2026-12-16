@@ -49,6 +49,10 @@ function readOrigins(value: string | undefined): string[] {
 
 const jwtAccessSecret = process.env.JWT_ACCESS_SECRET ?? developmentJwtSecret;
 
+if (isProduction && !process.env.CORS_ORIGINS) {
+  throw new Error("CORS_ORIGINS must be explicitly configured in production.");
+}
+
 if (isProduction && !process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is required in production.");
 }
@@ -57,7 +61,11 @@ if (jwtAccessSecret.length < 32) {
   throw new Error("JWT_ACCESS_SECRET must contain at least 32 characters.");
 }
 
-if (isProduction && jwtAccessSecret === developmentJwtSecret) {
+if (
+  isProduction &&
+  (jwtAccessSecret === developmentJwtSecret ||
+    jwtAccessSecret.startsWith("replace-this-with-"))
+) {
   throw new Error("Set a unique JWT_ACCESS_SECRET before starting in production.");
 }
 
