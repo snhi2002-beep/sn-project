@@ -160,7 +160,7 @@ export function MessageCenter({ startConversationWith, onConversationStarted }: 
   }, [conversations, search]);
 
   const loadConversations = useCallback(async () => {
-    if (!user) return;
+    if (!user?.id) return;
     setLoading(true);
     setError("");
     try {
@@ -178,7 +178,7 @@ export function MessageCenter({ startConversationWith, onConversationStarted }: 
   }, [user?.id]);
 
   useEffect(() => {
-    if (!user) {
+    if (!user?.id) {
       setConversations([]);
       setSelectedId("");
       return;
@@ -187,7 +187,7 @@ export function MessageCenter({ startConversationWith, onConversationStarted }: 
   }, [user?.id, loadConversations]);
 
   useEffect(() => {
-    if (!startConversationWith || !user) return;
+    if (!startConversationWith || !user?.id) return;
     let active = true;
 
     void (async () => {
@@ -218,7 +218,7 @@ export function MessageCenter({ startConversationWith, onConversationStarted }: 
   }, [open, selectedId, selectedConversation?.messages.length]);
 
   useEffect(() => {
-    if (!open || !selectedId || !user) return;
+    if (!open || !selectedId || !user?.id) return;
     draftRef.current?.focus();
     void apiRequest("/conversations/" + selectedId + "/read", { method: "POST" })
       .then(() => setConversations((current) => current.map((conversation) =>
