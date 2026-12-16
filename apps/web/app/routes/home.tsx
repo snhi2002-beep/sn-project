@@ -425,6 +425,8 @@ export default function Home() {
   const { user, isLoading, signOut } = useAuth();
   const navigate = useNavigate();
   const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [suggestions, setSuggestions] = useState<Person[]>([]);
   const [trending, setTrending] = useState<{ id: string; name: string; postCount: number }[]>([]);
   const [stats, setStats] = useState<ProfileStats | null>(null);
@@ -447,16 +449,37 @@ export default function Home() {
   useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
 
   const refreshFeed = useCallback(async (query = "") => {
-    const page = await apiData<FeedPage>("/posts" + apiQuery({ limit: 20, q: query.trim() || undefined }));
+    const page = await apiData<FeedPage>("/posts" + apiQuery({ limit: 50, q: query.trim() || undefined }));
     setPosts(page.items.map(toPost));
+    setNextCursor(page.nextCursor);
   }, []);
+
+  const loadMorePosts = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await apiData<FeedPage>("/posts" + apiQuery({ limit: 50, cursor: nextCursor, q: search.trim() || undefined }));
+      setPosts((current) => {
+        const existing = new Set(current.map((post) => post.id));
+        return [...current, ...page.items.filter((post) => !existing.has(post.id)).map(toPost)];
+      });
+      setNextCursor(page.nextCursor);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not load older posts.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   useEffect(() => {
     if (isLoading) return;
     let active = true;
     setLoadingFeed(true);
     void apiData<FeedPage>("/posts?limit=50").then((feed) => {
-      if (active) setPosts(feed.items.map(toPost));
+      if (active) {
+        setPosts(feed.items.map(toPost));
+        setNextCursor(feed.nextCursor);
+      }
     }).catch((error) => {
       if (active) notify(error instanceof Error ? error.message : "Could not load the public feed.");
     }).finally(() => {
@@ -699,7 +722,12 @@ export default function Home() {
               />
             ))}
           </div>
-          {loadingFeed && <p className="box soft" id="empty">Loading your feed…</p>}
+          {nextCursor && !loadingFeed && (
+            <button className="load-more-posts" type="button" onClick={() => void loadMorePosts()} disabled={loadingMore}>
+              {loadingMore ? "Loading older posts…" : "Load older posts"}
+            </button>
+          )}
+          {loadingFeed && <p className="box soft" id="empty">Loading the latest posts…</p>}
           {!loadingFeed && posts.length === 0 && <p className="box soft" id="empty">{search ? "No posts match your search. Try another word." : "No posts yet. Share the first update with your community."}</p>}
         </main>
 
