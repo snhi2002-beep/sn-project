@@ -8,7 +8,22 @@ import { verifyAccessToken } from "./tokens.ts";
 import { createConversationMessage } from "../modules/messages/messages.service.ts";
 
 let io: SocketServer | undefined;
+const onlineSockets = new Map<string, Set<string>>();
 type Ack = (payload: { success: boolean; data?: unknown; message?: string }) => void;
+
+export function isUserOnline(userId: string): boolean {
+  return (onlineSockets.get(userId)?.size ?? 0) > 0;
+}
+
+async function announcePresence(userId: string, online: boolean): Promise<void> {
+  const followers = await prisma.follow.findMany({
+    where: { followingId: userId },
+    select: { followerId: true },
+  });
+  for (const follower of followers) {
+    emitUserEvent(follower.followerId, "presence:update", { userId, online });
+  }
+}
 
 export function emitUserEvent(userId: string, event: string, payload: unknown): void {
   io?.to(`user:${userId}`).emit(event, payload);
@@ -56,7 +71,56 @@ export function attachSocketServer(server: HttpServer): SocketServer {
 
   io.on("connection", (socket: Socket) => {
     const userId = socket.data.userId as string;
+    const sockets = onlineSockets.get(userId) ?? new Set<string>();
+    const becameOnline = sockets.size === 0;
+    sockets.add(socket.id);
+    onlineSockets.set(userId, sockets);
     socket.join(`user:${userId}`);
+    if (becameOnline) void announcePresence(userId, true).catch((error) => {
+      console.error("[socket:presence-online]", error);
+    });
+
+    socket.on("presence:check", async (payload: unknown, ack?: Ack) => {
+      try {
+        if (
+          typeof payload !== "object" || payload === null ||
+          !("userIds" in payload) || !Array.isArray(payload.userIds) ||
+          payload.userIds.length > 100 ||
+          !payload.userIds.every((id) => typeof id === "string")
+        ) {
+          throw new ApiError(400, "userIds must be an array of up to 100 user IDs.");
+        }
+
+        const requestedIds = [...new Set(payload.userIds as string[])];
+        const followed = await prisma.follow.findMany({
+          where: { followerId: userId, followingId: { in: requestedIds } },
+          select: { followingId: true },
+        });
+        const allowedIds = new Set(followed.map((item) => item.followingId));
+        const statuses = requestedIds.map((targetId) => ({
+          userId: targetId,
+          online: allowedIds.has(targetId) && isUserOnline(targetId),
+        }));
+        ack?.({ success: true, data: { statuses } });
+      } catch (error) {
+        ack?.({
+          success: false,
+          message: error instanceof Error ? error.message : "Could not check presence.",
+        });
+      }
+    });
+
+    socket.on("disconnect", () => {
+      const currentSockets = onlineSockets.get(userId);
+      if (!currentSockets) return;
+      currentSockets.delete(socket.id);
+      if (currentSockets.size === 0) {
+        onlineSockets.delete(userId);
+        void announcePresence(userId, false).catch((error) => {
+          console.error("[socket:presence-offline]", error);
+        });
+      }
+    });
 
     socket.on("conversation:join", async (payload: unknown, ack?: Ack) => {
       try {
@@ -137,4 +201,5 @@ export async function closeSocketServer(): Promise<void> {
   const current = io;
   io = undefined;
   await new Promise<void>((resolve) => current.close(() => resolve()));
+  onlineSockets.clear();
 }
