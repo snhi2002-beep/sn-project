@@ -6,7 +6,6 @@ import { updateProfileSchema, paginationSchema } from "./users.schemas.ts";
 const userPublicSelect = {
   id: true,
   fullName: true,
-  email: true,
   headline: true,
   bio: true,
   location: true,
