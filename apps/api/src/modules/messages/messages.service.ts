@@ -203,7 +203,7 @@ export async function createConversationMessage(
 }
 
 export async function markConversationRead(conversationId: string, userId: string): Promise<Date> {
-  const participant = await assertParticipant(conversationId, userId);
+  await assertParticipant(conversationId, userId);
   const readAt = new Date();
 
   await prisma.conversationParticipant.update({
