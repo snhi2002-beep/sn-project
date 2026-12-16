@@ -20,6 +20,7 @@ databaseSuite("Workbench persistent platform flows", () => {
   let secondUserId = "";
   let firstAccessToken = "";
   let secondAccessToken = "";
+  let secondRefreshCookie = "";
   let postId = "";
   let commentId = "";
   let conversationId = "";
@@ -49,6 +50,10 @@ databaseSuite("Workbench persistent platform flows", () => {
     secondUserId = second.body.data.user.id;
     firstAccessToken = first.body.data.accessToken;
     secondAccessToken = second.body.data.accessToken;
+    const secondCookies = second.headers["set-cookie"] as string[];
+    const refreshCookie = secondCookies.find((cookie) => cookie.startsWith("workbench_refresh="));
+    expect(refreshCookie).toBeDefined();
+    secondRefreshCookie = refreshCookie!.split(";")[0];
 
     expect(first.body.data.user.email).toBe(firstEmail);
     expect(first.body.data.user.passwordHash).toBeUndefined();
@@ -194,6 +199,26 @@ databaseSuite("Workbench persistent platform flows", () => {
 
     expect(stats.body.data.posts).toBeGreaterThanOrEqual(1);
     expect(stats.body.data.followers).toBeGreaterThanOrEqual(1);
+
+    const rotated = await supertest(app)
+      .post("/api/v1/auth/refresh")
+      .set("Origin", "http://localhost:5173")
+      .set("Cookie", secondRefreshCookie)
+      .expect(200);
+
+    expect(rotated.body.data.accessToken).toBeDefined();
+
+    // Reusing the old cookie revokes its token family and invalidates access JWTs.
+    await supertest(app)
+      .post("/api/v1/auth/refresh")
+      .set("Origin", "http://localhost:5173")
+      .set("Cookie", secondRefreshCookie)
+      .expect(401);
+
+    await supertest(app)
+      .get("/api/v1/auth/me")
+      .set(auth(secondAccessToken))
+      .expect(401);
 
     await supertest(app)
       .post("/api/v1/auth/logout-all")
