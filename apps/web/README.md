@@ -1,87 +1,98 @@
-# Welcome to React Router!
+# Workbench Web
 
-A modern, production-ready template for building full-stack React applications using React Router.
+React Router 8 + React 19 frontend for Workbench. The web application uses the Express API in \`apps/api\`; it does not connect directly to PostgreSQL.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+## Requirements
 
-## Features
+- Node.js 24.21 or newer
+- pnpm 12.4.2
+- Docker Desktop for local PostgreSQL
+- A running Workbench API
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+## Configure the frontend
 
-## Getting Started
+From the repository root, copy the example environment file:
 
-### Installation
+\`\`\`powershell
+Copy-Item apps/web/.env.example apps/web/.env
+\`\`\`
 
-Install the dependencies:
+The local configuration is:
 
-```bash
-npm install
-```
+\`\`\`dotenv
+VITE_API_BASE_URL=http://localhost:3001/api/v1
+\`\`\`
 
-### Development
+The API's \`apps/api/.env\` must allow the web origin. Check that these values are set:
 
-Start the development server with HMR:
+\`\`\`dotenv
+FRONTEND_URL=http://localhost:5173
+CORS_ORIGINS=http://localhost:5173
+COOKIE_SECURE=false
+COOKIE_SAME_SITE=lax
+\`\`\`
 
-```bash
-npm run dev
-```
+For Gmail-based password recovery, configure \`SMTP_HOST\`, \`SMTP_PORT\`, \`SMTP_USER\`, \`SMTP_PASS\`, and \`MAIL_FROM\` in \`apps/api/.env\`. Use a Google App Password, not your normal Google account password. Do not commit either \`.env\` file.
 
-Your application will be available at `http://localhost:5173`.
+## Install and migrate
 
-## Building for Production
+Run these commands from the repository root (not from \`apps/web\`):
 
-Create a production build:
+\`\`\`powershell
+pnpm install
+docker compose -f docker-compose.dev.yml up -d
+pnpm --filter api prisma:generate
+pnpm --filter api db:migrate:deploy
+\`\`\`
 
-```bash
-npm run build
-```
+The web package now depends on \`socket.io-client\`; \`pnpm install\` refreshes the root \`pnpm-lock.yaml\`. Commit that lockfile before running frozen-lockfile CI or deployment.
 
-## Deployment
+## Start development
 
-### Docker Deployment
+Use two terminals, both opened at the repository root.
 
-To build and run using Docker:
+Terminal 1 — API:
 
-```bash
-docker build -t my-app .
+\`\`\`powershell
+pnpm --filter api dev
+\`\`\`
 
-# Run the container
-docker run -p 3000:3000 my-app
-```
+Terminal 2 — web:
 
-The containerized application can be deployed to any platform that supports Docker, including:
+\`\`\`powershell
+pnpm --filter web dev
+\`\`\`
 
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
+Open [http://localhost:5173](http://localhost:5173). The API health endpoint is [http://localhost:3001/api/v1/health](http://localhost:3001/api/v1/health).
 
-### DIY Deployment
+## Integrated functionality
 
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
+- Register and sign in using the API; the browser keeps the short-lived access token in memory.
+- Refresh sessions through the API's HttpOnly refresh cookie. The refresh token itself is never read by frontend JavaScript.
+- Sign out and sign out from all sessions.
+- Request password recovery and submit one-time reset tokens. The API sends reset messages through configured Gmail SMTP.
+- Read and search the server-backed feed; create posts, like/unlike, add comments/replies, like comments, report comments, and reshare posts.
+- Follow suggested members and view server-backed account statistics.
+- Edit the signed-in member's full name, headline, bio, location, and profile image URL.
+- Read notifications, mark one/all as read, and receive new notifications over Socket.IO.
+- Load direct conversation history, send messages, receive messages in realtime, and use typing indicators/read state over Socket.IO.
 
-Make sure to deploy the output of `npm run build`
+The current profile editor accepts a profile image URL; the API does not currently provide binary image upload. The web app does not currently include a separate admin dashboard or a public-profile detail page.
 
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
+## Build and type-check
 
-## Styling
+From the repository root:
 
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
+\`\`\`powershell
+pnpm --filter web typecheck
+pnpm --filter web build
+\`\`\`
 
----
+Run the API checks separately:
 
-Built with ❤️ using React Router.
+\`\`\`powershell
+pnpm --filter api lint
+pnpm --filter api test
+\`\`\`
+
+Use the API README for database, Gmail SMTP, admin, migration, and test-database details.
