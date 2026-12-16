@@ -260,13 +260,14 @@ export function MessageCenter() {
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       typingTimerRef.current = setTimeout(() => setTypingUser(null), 1800);
     };
+    const handleTypingStop = () => setTypingUser(null);
 
     socket.on("message:new", handleNewMessage);
     socket.on("message:deleted", handleDeleted);
     socket.on("message:updated", handleUpdated);
     socket.on("message:read", handleRead);
     socket.on("typing:start", handleTyping);
-    socket.on("typing:stop", () => setTypingUser(null));
+    socket.on("typing:stop", handleTypingStop);
 
     return () => {
       socket.off("message:new", handleNewMessage);
@@ -274,13 +275,21 @@ export function MessageCenter() {
       socket.off("message:updated", handleUpdated);
       socket.off("message:read", handleRead);
       socket.off("typing:start", handleTyping);
-      socket.off("typing:stop");
+      socket.off("typing:stop", handleTypingStop);
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
     };
   }, [socket, user?.id, open, selectedId]);
 
   useEffect(() => {
     if (!socket) return;
+    const joinAllRooms = () => {
+      for (const conversation of conversations) {
+        socket.emit("conversation:join", { conversationId: conversation.id });
+      }
+    };
+    socket.on("connect", joinAllRooms);
+    if (socket.connected) joinAllRooms();
+
     const currentIds = new Set(conversations.map((conversation) => conversation.id));
     for (const id of currentIds) {
       if (!joinedRoomsRef.current.has(id)) {
@@ -295,6 +304,7 @@ export function MessageCenter() {
       }
     }
     return () => {
+      socket.off("connect", joinAllRooms);
       // Rooms are left by the server when the socket disconnects.
     };
   }, [socket, conversations.map((conversation) => conversation.id).join("|")]);
