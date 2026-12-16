@@ -61,6 +61,21 @@ describe("Workbench API", () => {
     expect(response.body.error.code).toBe("UNAUTHENTICATED");
   });
 
+
+  it("serves the public feed without requiring an access token", async () => {
+    const response = await supertest(app)
+      .get("/api/v1/posts?limit=10")
+      .expect(200);
+
+    expect(response.body.success).toBe(true);
+    expect(Array.isArray(response.body.data.items)).toBe(true);
+    expect(response.body.data.items).toEqual(
+      [...response.body.data.items].sort((a: { createdAt: string }, b: { createdAt: string }) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      ),
+    );
+  });
+
   it("validates registration input before reaching the database", async () => {
     const response = await supertest(app)
       .post("/api/v1/auth/register")
