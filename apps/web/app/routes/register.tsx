@@ -1,19 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useNavigate } from "react-router";
 import type { Route } from "./+types/register";
 import { AuthShell, PasswordToggle } from "../components/auth-shell";
+import { useAuth } from "../lib/auth-context";
 
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "Create account | Workbench" },
-    {
-      name: "description",
-      content: "Create your Workbench account.",
-    },
+    { name: "description", content: "Create your Workbench account." },
   ];
 }
 
 export default function Register() {
+  const { signUp, user, isLoading } = useAuth();
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,8 +23,13 @@ export default function Register() {
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeIsError, setNoticeIsError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  useEffect(() => {
+    if (!isLoading && user) navigate("/", { replace: true });
+  }, [isLoading, user, navigate]);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (password.length < 8) {
@@ -31,17 +37,23 @@ export default function Register() {
       setNotice("Choose a password with at least 8 characters.");
       return;
     }
-
     if (password !== confirmPassword) {
       setNoticeIsError(true);
       setNotice("Your passwords do not match. Please check and try again.");
       return;
     }
 
-    setNoticeIsError(false);
-    setNotice(
-      "Your registration form is ready. Account creation is not connected to the API yet.",
-    );
+    setSubmitting(true);
+    setNotice("");
+    try {
+      await signUp(name.trim(), email.trim(), password);
+      navigate("/", { replace: true });
+    } catch (error) {
+      setNoticeIsError(true);
+      setNotice(error instanceof Error ? error.message : "Account creation failed. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -67,11 +79,9 @@ export default function Register() {
             autoComplete="name"
             placeholder="Your name"
             value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              setNotice("");
-            }}
+            onChange={(event) => { setName(event.target.value); setNotice(""); }}
             minLength={2}
+            maxLength={100}
             required
           />
         </label>
@@ -84,10 +94,7 @@ export default function Register() {
             autoComplete="email"
             placeholder="you@example.com"
             value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setNotice("");
-            }}
+            onChange={(event) => { setEmail(event.target.value); setNotice(""); }}
             required
           />
         </label>
@@ -101,11 +108,9 @@ export default function Register() {
               autoComplete="new-password"
               placeholder="At least 8 characters"
               value={password}
-              onChange={(event) => {
-                setPassword(event.target.value);
-                setNotice("");
-              }}
+              onChange={(event) => { setPassword(event.target.value); setNotice(""); }}
               minLength={8}
+              maxLength={128}
               required
             />
             <PasswordToggle
@@ -126,10 +131,7 @@ export default function Register() {
               autoComplete="new-password"
               placeholder="Enter your password again"
               value={confirmPassword}
-              onChange={(event) => {
-                setConfirmPassword(event.target.value);
-                setNotice("");
-              }}
+              onChange={(event) => { setConfirmPassword(event.target.value); setNotice(""); }}
               minLength={8}
               required
             />
@@ -141,18 +143,13 @@ export default function Register() {
           </div>
         </label>
 
-        <button className="primary auth-submit" type="submit">
-          Create account
+        <button className="primary auth-submit" type="submit" disabled={submitting || isLoading}>
+          {submitting ? "Creating account…" : "Create account"}
           <span aria-hidden="true">→</span>
         </button>
 
         {notice && (
-          <p
-            className={
-              noticeIsError ? "auth-notice auth-notice-error" : "auth-notice"
-            }
-            role="status"
-          >
+          <p className={noticeIsError ? "auth-notice auth-notice-error" : "auth-notice"} role="status">
             {notice}
           </p>
         )}
