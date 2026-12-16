@@ -9,6 +9,7 @@ const accessTokenSecret = new TextEncoder().encode(env.jwtAccessSecret);
 export type AccessTokenClaims = {
   userId: string;
   role: "USER" | "ADMIN";
+  tokenVersion: number;
 };
 
 export function createOpaqueToken(): string {
@@ -20,7 +21,7 @@ export function hashOpaqueToken(token: string): string {
 }
 
 export async function createAccessToken(user: AccessTokenClaims): Promise<string> {
-  return new SignJWT({ role: user.role })
+  return new SignJWT({ role: user.role, tokenVersion: user.tokenVersion })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setSubject(user.userId)
     .setIssuer(env.jwtIssuer)
@@ -36,11 +37,21 @@ export async function verifyAccessToken(token: string): Promise<AccessTokenClaim
       algorithms: ["HS256"],
     });
 
-    if (!payload.sub || (payload.role !== "USER" && payload.role !== "ADMIN")) {
+    if (
+      !payload.sub ||
+      (payload.role !== "USER" && payload.role !== "ADMIN") ||
+      typeof payload.tokenVersion !== "number" ||
+      !Number.isInteger(payload.tokenVersion) ||
+      payload.tokenVersion < 0
+    ) {
       throw new Error("Invalid access token claims.");
     }
 
-    return { userId: payload.sub, role: payload.role };
+    return {
+      userId: payload.sub,
+      role: payload.role,
+      tokenVersion: payload.tokenVersion,
+    };
   } catch {
     throw new ApiError(401, "Your session is invalid or has expired.", "INVALID_TOKEN");
   }
