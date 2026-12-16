@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.react-router
+**/src/generated/prisma
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.turbo
+coverage
+*.log
