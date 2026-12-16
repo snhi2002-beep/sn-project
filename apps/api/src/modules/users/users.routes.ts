@@ -3,7 +3,7 @@ import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.middleware.ts";
 import * as controller from "./users.controller.ts";
 
-export const usersRouter = Router();
+export const usersRouter: Router = Router();
 
 usersRouter.use(requireAuth);
 usersRouter.get("/me/stats", controller.getMyStats);
