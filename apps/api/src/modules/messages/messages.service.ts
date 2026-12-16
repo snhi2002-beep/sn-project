@@ -221,7 +221,7 @@ export async function updateMessage(
 ) {
   const message = await prisma.message.findFirst({
     where: { id: messageId, deletedAt: null },
-    select: { id: true, senderId: true },
+    select: { id: true, senderId: true, conversationId: true },
   });
   if (!message) throw new ApiError(404, "Message was not found.", "MESSAGE_NOT_FOUND");
   if (message.senderId !== userId) {
@@ -240,7 +240,10 @@ export async function updateMessage(
   });
 }
 
-export async function deleteMessage(messageId: string, userId: string): Promise<void> {
+export async function deleteMessage(
+  messageId: string,
+  userId: string,
+): Promise<{ conversationId: string }> {
   const message = await prisma.message.findFirst({
     where: { id: messageId, deletedAt: null },
     select: { id: true, senderId: true },
@@ -254,4 +257,6 @@ export async function deleteMessage(messageId: string, userId: string): Promise<
     where: { id: messageId },
     data: { deletedAt: new Date(), content: "This message was deleted." },
   });
+
+  return { conversationId: message.conversationId };
 }
