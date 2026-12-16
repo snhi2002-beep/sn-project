@@ -323,3 +323,5 @@ main{display:grid;gap:12px}
 .person-actions .follow{width:82px}
 .person-message{width:82px;padding:3px 0;border:1px solid var(--rule);border-radius:6px;color:var(--soft);font-size:12px;font-weight:600}
 .person-message:hover{border-color:var(--navy);color:var(--navy);background:var(--page)}
+
+.auth-options{justify-content:flex-end}
