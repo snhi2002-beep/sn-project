@@ -5,7 +5,7 @@ import { validateBody } from "../../middleware/validate.middleware.ts";
 import * as controller from "./messages.controller.ts";
 import { createConversationSchema, sendMessageSchema } from "./messages.schemas.ts";
 
-export const messagesRouter = Router();
+export const messagesRouter: Router = Router();
 
 messagesRouter.use(requireAuth);
 messagesRouter.get("/conversations", controller.listConversations);
