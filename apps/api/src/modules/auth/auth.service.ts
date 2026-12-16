@@ -146,7 +146,7 @@ export async function rotateRefreshToken(
   const tokenHash = hashOpaqueToken(rawToken);
   const stored = await prisma.refreshToken.findUnique({
     where: { tokenHash },
-    include: { user: { select: publicUserSelect } },
+    include: { user: { select: { ...publicUserSelect, deletedAt: true } } },
   });
 
   if (!stored) {
@@ -206,7 +206,7 @@ export async function rotateRefreshToken(
   }
 
   return {
-    user: stored.user,
+    user: (({ deletedAt: _deletedAt, ...safeUser }) => safeUser)(stored.user),
     accessToken: await createAccessToken({
       userId: stored.user.id,
       role: stored.user.role,
