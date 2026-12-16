@@ -73,7 +73,9 @@ Open [http://localhost:5173](http://localhost:5173). The API health endpoint is 
 - Refresh sessions through the API's HttpOnly refresh cookie. The refresh token itself is never read by frontend JavaScript.
 - Sign out and sign out from all sessions.
 - Request password recovery and submit one-time reset tokens. The API sends reset messages through configured Gmail SMTP.
-- Read and search the server-backed feed; create posts, like/unlike, add comments/replies, like comments, report comments, and reshare posts.
+- Browse the public feed without signing in; posts are loaded from PostgreSQL newest-first with cursor pagination (no frontend demo post data).
+- Sign in from the button beside the feed search bar. Like, comment, reshare, follow, and messaging actions require an account.
+- Create posts on the dedicated `/create-post` page; publishing uses the authenticated API.
 - Follow suggested members and view server-backed account statistics.
 - Edit the signed-in member's full name, headline, bio, location, and profile image URL.
 - Read notifications, mark one/all as read, and receive new notifications over Socket.IO.
