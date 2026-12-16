@@ -675,7 +675,7 @@ export default function Home() {
                 onDeleteComment={deleteComment}
                 onCopy={copyComment}
                 onReportComment={(id) => void reportComment(id)}
-                onReshare={(postItem) => void resharePost(postItem)}
+                onReshare={(postItem) => resharePost(postItem)}
                 onLoadComments={(id) => void loadComments(id)}
                 notify={notify}
               />
