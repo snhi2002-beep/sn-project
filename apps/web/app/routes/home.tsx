@@ -443,7 +443,7 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (isLoading || !user) return;
+    if (isLoading || !user?.id) return;
     let active = true;
     setLoadingFeed(true);
     void Promise.all([
