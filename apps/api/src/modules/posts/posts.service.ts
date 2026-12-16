@@ -194,13 +194,18 @@ export async function likePost(postId: string, userId: string): Promise<void> {
   });
   if (!post) throw new ApiError(404, "Post was not found.", "POST_NOT_FOUND");
 
+  const existingLike = await prisma.postLike.findUnique({
+    where: { postId_userId: { postId, userId } },
+    select: { id: true },
+  });
+
   await prisma.postLike.upsert({
     where: { postId_userId: { postId, userId } },
     create: { postId, userId },
     update: {},
   });
 
-  if (post.authorId !== userId) {
+  if (!existingLike && post.authorId !== userId) {
     await createNotification({
       recipientId: post.authorId,
       actorId: userId,
@@ -386,13 +391,18 @@ export async function likeComment(commentId: string, userId: string): Promise<vo
   });
   if (!comment) throw new ApiError(404, "Comment was not found.", "COMMENT_NOT_FOUND");
 
+  const existingLike = await prisma.commentLike.findUnique({
+    where: { commentId_userId: { commentId, userId } },
+    select: { id: true },
+  });
+
   await prisma.commentLike.upsert({
     where: { commentId_userId: { commentId, userId } },
     create: { commentId, userId },
     update: {},
   });
 
-  if (comment.authorId !== userId) {
+  if (!existingLike && comment.authorId !== userId) {
     await createNotification({
       recipientId: comment.authorId,
       actorId: userId,
