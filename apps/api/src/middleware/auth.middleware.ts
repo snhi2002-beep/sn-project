@@ -1,6 +1,7 @@
 import type { RequestHandler } from "express";
 
 import { prisma } from "../lib/prisma.ts";
+import { env } from "../config/env.ts";
 import { ApiError } from "../lib/api-error.ts";
 import { verifyAccessToken } from "../lib/tokens.ts";
 
@@ -34,6 +35,17 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
 export const requireAdmin: RequestHandler = (req, _res, next) => {
   if (req.userRole !== "ADMIN") {
     return next(new ApiError(403, "Administrator access is required.", "FORBIDDEN"));
+  }
+  return next();
+};
+
+export const requireTrustedOrigin: RequestHandler = (req, _res, next) => {
+  const origin = req.get("origin");
+  if (!origin) {
+    return next(new ApiError(403, "A trusted browser origin is required.", "CSRF_ORIGIN_MISSING"));
+  }
+  if (!env.corsOrigins.includes(origin)) {
+    return next(new ApiError(403, "This origin is not allowed to perform this action.", "CSRF_ORIGIN_REJECTED"));
   }
   return next();
 };
