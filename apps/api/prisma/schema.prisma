@@ -23,6 +23,23 @@ enum NotificationType {
   COMMENT
   COMMENT_LIKE
   MESSAGE
+  POST_RESHARE
+}
+
+enum ReportReason {
+  SPAM
+  ABUSE
+  HARASSMENT
+  HATE_SPEECH
+  MISINFORMATION
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
 }
 
 model User {
@@ -55,6 +72,7 @@ model User {
   postViews           PostView[]
   profileViews        ProfileView[]             @relation("ProfileViewViewer")
   profileVisits       ProfileView[]             @relation("ProfileViewSubject")
+  reports             ContentReport[]           @relation("ReportReporter")
 
   @@index([createdAt])
   @@index([fullName])
@@ -100,15 +118,20 @@ model Post {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+  reshareOfId String?   @db.Uuid
   author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  likes     PostLike[]
-  comments  Comment[]
-  tags      PostTag[]
-  views     PostView[]
+  likes       PostLike[]
+  comments    Comment[]
+  tags        PostTag[]
+  views       PostView[]
+  originalPost Post?       @relation("PostReshares", fields: [reshareOfId], references: [id], onDelete: SetNull)
+  reshares     Post[]      @relation("PostReshares")
+  reports      ContentReport[]
 
   @@index([createdAt, id])
   @@index([authorId, createdAt])
   @@index([deletedAt, createdAt])
+  @@index([reshareOfId])
   @@map("posts")
 }
 
@@ -139,6 +162,7 @@ model Comment {
   parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   Comment[] @relation("CommentReplies")
   likes     CommentLike[]
+  reports   ContentReport[]
 
   @@index([postId, parentId, createdAt])
   @@index([authorId, createdAt])
@@ -279,4 +303,27 @@ model Notification {
   @@index([recipientId, readAt, createdAt])
   @@index([actorId, createdAt])
   @@map("notifications")
+}
+
+
+model ContentReport {
+  id         String       @id @default(uuid()) @db.Uuid
+  reporterId String       @db.Uuid
+  postId     String?      @db.Uuid
+  commentId  String?      @db.Uuid
+  reason     ReportReason @default(OTHER)
+  details    String?      @db.VarChar(1000)
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  reporter   User         @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  post       Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment    Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, postId])
+  @@unique([reporterId, commentId])
+  @@index([status, createdAt])
+  @@index([postId])
+  @@index([commentId])
+  @@map("content_reports")
 }
