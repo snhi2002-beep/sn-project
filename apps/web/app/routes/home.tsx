@@ -627,7 +627,7 @@ export default function Home() {
             <Link className="top-profile-link" to="/profile" title="Edit profile">
               <Avatar initials={currentPerson.initials} color={currentPerson.color} avatarUrl={user.avatarUrl} />
             </Link>
-            <button className="top-signout" type="button" onClick={() => void signOut().finally(() => navigate("/login", { replace: true }))}>Sign out</button>
+            <button className="top-signout" type="button" onClick={() => void signOut().then(() => navigate("/login", { replace: true })).catch((error) => notify(error instanceof Error ? error.message : "Could not sign out."))}>Sign out</button>
           </div>
         </div>
       </header>
