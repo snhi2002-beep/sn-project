@@ -510,7 +510,6 @@ export function MessageCenter({ startConversationWith, onConversationStarted }: 
             )}
           </div>
           {error && <p className="chat-error" role="alert">{error}</p>}
-          <p className="chat-demo-note">Messages are delivered to your Workbench conversations.</p>
         </section>
       )}
     </div>
