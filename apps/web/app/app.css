@@ -355,3 +355,7 @@ main{display:grid;gap:12px}
 .create-post-cancel{color:var(--soft);font-size:14px;text-decoration:none}
 .create-post-cancel:hover{color:var(--navy)}
 @media(max-width:560px){.public-feed-intro{align-items:flex-start;flex-direction:column}.create-post-page{padding:0 10px 32px}.create-post-content{margin:24px auto}.create-post-card{padding:16px}.create-post-card textarea{min-height:190px}.create-post-prompt>b{padding:7px 9px}}
+
+.load-more-posts{width:100%;padding:12px;border:1px solid var(--rule);border-radius:7px;background:#fff;color:var(--navy);font-size:14px;font-weight:600}
+.load-more-posts:hover:not(:disabled){border-color:var(--navy);background:var(--page)}
+.load-more-posts:disabled{opacity:.6;cursor:wait}
