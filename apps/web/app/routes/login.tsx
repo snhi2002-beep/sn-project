@@ -34,7 +34,7 @@ export default function Login() {
     setNotice("");
     try {
       await signIn(email.trim(), password);
-      navigate("/", { replace: true });
+      navigate(redirectTo, { replace: true });
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Sign in failed. Please try again.");
     } finally {
