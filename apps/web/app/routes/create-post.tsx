@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Route } from "./+types/create-post";
 
@@ -23,7 +24,7 @@ export default function CreatePost() {
     if (!isLoading && !user) navigate("/login?redirect=/create-post", { replace: true });
   }, [isLoading, user, navigate]);
 
-  const publish = async (event: React.FormEvent<HTMLFormElement>) => {
+  const publish = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const value = content.trim();
     if (!value || isPublishing) return;
