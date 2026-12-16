@@ -163,7 +163,7 @@ export async function createConversationMessage(
     throw new ApiError(400, "Message must contain between 1 and 5000 characters.");
   }
 
-  const participant = await assertParticipant(conversationId, senderId);
+  await assertParticipant(conversationId, senderId);
   const message = await prisma.$transaction(async (tx) => {
     const created = await tx.message.create({
       data: { conversationId, senderId, content },
