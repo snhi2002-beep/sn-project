@@ -63,7 +63,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!accessToken) {
       setSocket(null);
-      if (!isLoading) setUser(null);
       return;
     }
 
@@ -80,6 +79,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSocket(null);
     };
   }, [accessToken]);
+
+  useEffect(() => {
+    if (!accessToken && !isLoading) setUser(null);
+  }, [accessToken, isLoading]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const session = await apiData<SessionData>("/auth/login", {
