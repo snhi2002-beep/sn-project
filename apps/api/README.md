@@ -1,93 +1,266 @@
 # Workbench API
 
-A small Express 5 API written in TypeScript and managed by the repository's pnpm/Turborepo workspace.
+Backend-only Express 5 API for the Workbench application. It uses TypeScript, PostgreSQL, Prisma ORM 7, Argon2id, JWT access tokens, rotating refresh tokens, Socket.IO, and SMTP email.
 
-## Requirements
+The API is intentionally independent from the React frontend. No frontend proxy or API integration is configured here.
 
-- Node.js 24.21 or newer
+## Runtime requirements
+
+- Node.js 24.21 or newer (24.22.1 is used in the API Dockerfile)
 - pnpm 12.4.2
+- Docker Desktop (for local PostgreSQL and Mailpit)
 
-## Install dependencies
+## 1. Start local infrastructure
 
-Run from the repository root:
+Run this from the repository root:
 
-```bash
-pnpm install
-```
+\`\`\`powershell
+docker compose -f docker-compose.dev.yml up -d
+\`\`\`
 
-## Configure environment
+This starts:
 
-Copy `.env.example` to `.env` inside `apps/api` and adjust the values when needed.
+| Service | Address |
+| --- | --- |
+| PostgreSQL | \`localhost:5432\` |
+| Mailpit SMTP | \`localhost:1025\` |
+| Mailpit inbox | \`http://localhost:8025\` |
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `PORT` | `3001` | HTTP port |
-| `NODE_ENV` | `development` | Runtime environment |
-| `CORS_ORIGIN` | `http://localhost:5173` | Comma-separated allowed frontend origins |
+PostgreSQL data is persisted in the \`workbench_postgres_data\` Docker volume.
 
-Do not commit your real `.env` file.
-
-## Run locally
+## 2. Install dependencies
 
 From the repository root:
 
-```bash
+\`\`\`powershell
+pnpm install
+\`\`\`
+
+This refreshes \`pnpm-lock.yaml\` for the new Prisma and API dependencies. Commit the updated lockfile before using frozen-lockfile CI or deployments.
+
+## 3. Configure the API
+
+Copy the example environment file:
+
+\`\`\`powershell
+Copy-Item apps/api/.env.example apps/api/.env
+\`\`\`
+
+The example points at the local Docker PostgreSQL and Mailpit containers.
+
+For production, provide a strong random \`JWT_ACCESS_SECRET\`, a private PostgreSQL connection string, an HTTPS frontend URL, secure cookie settings, and real SMTP credentials. Do not commit \`.env\`.
+
+## 4. Generate Prisma Client and apply migrations
+
+\`\`\`powershell
+pnpm --filter api prisma:generate
+pnpm --filter api db:migrate:deploy
+\`\`\`
+
+For schema development, create a migration with:
+
+\`\`\`powershell
+pnpm --filter api db:migrate:dev --name describe_your_change
+\`\`\`
+
+Open Prisma Studio:
+
+\`\`\`powershell
+pnpm --filter api db:studio
+\`\`\`
+
+## 5. Run the API
+
+\`\`\`powershell
 pnpm --filter api dev
-```
+\`\`\`
 
-The API uses Node.js native TypeScript support and restarts when source files change.
+The API listens on \`http://localhost:3001\`.
 
-## Available endpoints
+Health check:
 
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| GET | `/` | API information |
-| GET | `/api/v1` | Versioned API information |
-| GET | `/api/v1/health` | Health check |
-| GET | `/api/v1/hello/:name` | Example route |
-| GET | `/status` | Legacy health endpoint |
-| GET | `/message/:name` | Legacy greeting endpoint |
+\`\`\`text
+GET http://localhost:3001/api/v1/health
+\`\`\`
 
-Example:
+## 6. Build and test
 
-```bash
-curl http://localhost:3001/api/v1/health
-```
-
-## Build and run
-
-```bash
+\`\`\`powershell
 pnpm --filter api build
-pnpm --filter api start
-```
-
-## Run tests
-
-```bash
+pnpm --filter api lint
 pnpm --filter api test
-```
+\`\`\`
 
-## Source structure
+The integration tests use the configured PostgreSQL database. Use a dedicated test database, not production data.
 
-```text
-src/
-├── config/
-│   └── env.ts
-├── middleware/
-│   ├── error-handler.middleware.ts
-│   └── not-found.middleware.ts
-├── routes/
-│   └── api.routes.ts
-├── __tests__/
-│   └── server.test.ts
-├── app.ts
-├── index.ts
-└── server.ts
-```
+## API overview
 
-- `app.ts` configures Express and exports an app factory for tests.
-- `index.ts` starts the HTTP server and handles shutdown signals.
-- Routes are grouped under `/api/v1`.
-- Middleware handles unknown routes and request errors.
+All versioned endpoints are mounted below \`/api/v1\`. Protected endpoints require:
 
-This starter does not yet include authentication, a database, or persistent messaging.
+\`\`\`http
+Authorization: Bearer <access-token>
+\`\`\`
+
+The refresh token is set only in the \`HttpOnly\` cookie named by \`REFRESH_COOKIE_NAME\`. The browser client must send credentials for refresh/logout requests.
+
+### Authentication
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | \`/auth/register\` | Create account and session |
+| POST | \`/auth/login\` | Sign in |
+| POST | \`/auth/refresh\` | Rotate refresh token and issue access token |
+| POST | \`/auth/logout\` | Revoke current refresh token |
+| POST | \`/auth/logout-all\` | Revoke all user sessions |
+| GET | \`/auth/me\` | Current user |
+| POST | \`/auth/forgot-password\` | Request reset email |
+| POST | \`/auth/reset-password\` | Consume one-time reset token |
+| POST | \`/auth/change-password\` | Change password while signed in |
+
+Registration body:
+
+\`\`\`json
+{
+  "fullName": "Alex Rivera",
+  "email": "alex@example.com",
+  "password": "a-long-password"
+}
+\`\`\`
+
+Forgot-password requests always return a generic success response so the API does not disclose whether an email is registered. Reset tokens are stored as SHA-256 hashes and expire after 30 minutes. In development without SMTP, the reset URL is written to the API terminal; in production SMTP must be configured.
+
+### Profiles and connections
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| PATCH | \`/users/me\` | Update current profile |
+| GET | \`/users/me/stats\` | Posts, profile views, impressions, followers, following |
+| GET | \`/users/suggestions\` | Suggested accounts |
+| GET | \`/users/:userId\` | Public profile |
+| GET | \`/users/:userId/posts\` | A user's posts |
+| GET | \`/users/:userId/followers\` | Followers |
+| GET | \`/users/:userId/following\` | Following |
+| POST | \`/users/:userId/follow\` | Follow |
+| DELETE | \`/users/:userId/follow\` | Unfollow |
+
+### Feed and comments
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | \`/posts\` | Cursor-paginated feed; optional \`q\` |
+| POST | \`/posts\` | Publish a post |
+| GET | \`/posts/:postId\` | Read a post |
+| PATCH | \`/posts/:postId\` | Edit own post (admin may moderate) |
+| DELETE | \`/posts/:postId\` | Soft-delete own post (admin may moderate) |
+| POST | \`/posts/:postId/like\` | Like |
+| DELETE | \`/posts/:postId/like\` | Unlike |
+| POST | \`/posts/:postId/view\` | Record a unique-user view count |
+| GET | \`/posts/:postId/comments\` | Read comments and replies |
+| POST | \`/posts/:postId/comments\` | Add comment or reply |
+| PATCH | \`/posts/comments/:commentId\` | Edit own comment |
+| DELETE | \`/posts/comments/:commentId\` | Delete own comment and replies |
+| POST | \`/posts/comments/:commentId/like\` | Like comment |
+| DELETE | \`/posts/comments/:commentId/like\` | Unlike comment |
+
+Post body:
+
+\`\`\`json
+{
+  "content": "A useful update for the Workbench community #engineering"
+}
+\`\`\`
+
+Comment body:
+
+\`\`\`json
+{
+  "content": "Great point.",
+  "parentId": null
+}
+\`\`\`
+
+Only one reply level is currently allowed: replies must reference a top-level comment.
+
+### Search and notifications
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | \`/search?q=design\` | Search people and posts |
+| GET | \`/search/trending\` | Popular tags and posts |
+| GET | \`/notifications\` | Notifications and unread count |
+| PATCH | \`/notifications/read-all\` | Mark all read |
+| PATCH | \`/notifications/:notificationId/read\` | Mark one read |
+
+### Messaging
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | \`/conversations\` | List conversations and unread counts |
+| POST | \`/conversations\` | Create or find a direct conversation |
+| GET | \`/conversations/:conversationId\` | Conversation details |
+| GET | \`/conversations/:conversationId/messages\` | Cursor-paginated history |
+| POST | \`/conversations/:conversationId/messages\` | Send message |
+| POST | \`/conversations/:conversationId/read\` | Update read state |
+| PATCH | \`/messages/:messageId\` | Edit own message |
+| DELETE | \`/messages/:messageId\` | Soft-delete own message |
+
+Create direct conversation:
+
+\`\`\`json
+{
+  "participantId": "a-user-uuid"
+}
+\`\`\`
+
+Socket.IO uses the same short-lived access token. Connect with \`auth: { accessToken }\` and the configured \`SOCKET_PATH\`.
+
+| Event | Direction | Purpose |
+| --- | --- | --- |
+| \`conversation:join\` | client → server | Join after server checks membership |
+| \`conversation:leave\` | client → server | Leave room |
+| \`message:send\` | client → server | Send through the same message service |
+| \`message:new\` | server → room | New persisted message |
+| \`message:read\` | client ↔ server | Read receipt |
+| \`typing:start\` | client ↔ room | Typing indicator |
+| \`typing:stop\` | client ↔ room | Stop typing indicator |
+| \`notification:new\` | server → user | New notification |
+
+The REST API remains available if a client does not use Socket.IO.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| \`NODE_ENV\` | Runtime mode |
+| \`PORT\`, \`HOST\` | HTTP listener |
+| \`FRONTEND_URL\` | Password reset link origin |
+| \`CORS_ORIGINS\` | Comma-separated allowed origins |
+| \`DATABASE_URL\` | PostgreSQL connection string |
+| \`DATABASE_POOL_MAX\` | PostgreSQL pool size |
+| \`JWT_ACCESS_SECRET\` | HMAC signing secret (32+ random characters) |
+| \`JWT_ISSUER\` | JWT issuer claim |
+| \`ACCESS_TOKEN_TTL_SECONDS\` | Access token lifetime |
+| \`REFRESH_TOKEN_TTL_DAYS\` | Refresh session lifetime |
+| \`REFRESH_COOKIE_NAME\` | HttpOnly cookie name |
+| \`COOKIE_SECURE\` | Secure cookie flag |
+| \`COOKIE_SAME_SITE\` | Cookie SameSite policy |
+| \`SMTP_HOST\`, \`SMTP_PORT\` | SMTP server |
+| \`SMTP_USER\`, \`SMTP_PASS\` | Optional SMTP credentials |
+| \`SMTP_SECURE\` | TLS SMTP setting |
+| \`MAIL_FROM\` | Sender identity |
+| \`SOCKET_PATH\` | Socket.IO endpoint |
+| \`AUTH_RATE_LIMIT_MAX\` | Auth attempts per 15-minute window |
+
+## Security notes
+
+- Passwords are hashed with Argon2id.
+- Access tokens are short-lived and signed with HS256.
+- Refresh tokens are random opaque values stored as hashes, rotated on refresh, and revoked on logout.
+- Refresh-token reuse revokes the token family.
+- Password-reset tokens are one-time, hashed at rest, and time-limited.
+- Cookies are HttpOnly and configured with Secure/SameSite settings.
+- Input is validated with Zod; JSON request bodies are limited to 1 MiB.
+- Helmet, CORS allowlisting, request IDs, error envelopes, and rate limits are enabled.
+- Socket.IO authenticates the access token and checks membership before conversation room joins and message actions.
+
+Before production, set real secrets and SMTP, use HTTPS, configure reverse-proxy trust correctly, use a shared rate-limit store across instances, and add operational monitoring/backups for PostgreSQL.
