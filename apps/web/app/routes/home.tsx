@@ -285,6 +285,7 @@ function PostCard({
   onReportComment,
   onReshare,
   onLoadComments,
+  onView,
   notify,
 }: {
   post: FeedPost;
@@ -296,14 +297,28 @@ function PostCard({
   onReportComment: (commentId: string) => void;
   onReshare: (post: FeedPost) => Promise<boolean>;
   onLoadComments: (postId: string) => void;
+  onView: (postId: string) => void;
   notify: (message: string) => void;
 }) {
   const [liked, setLiked] = useState(post.isLiked);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [reshared, setReshared] = useState(false);
   const [commentText, setCommentText] = useState("");
+  const cardRef = useRef<HTMLElement>(null);
 
   useEffect(() => setLiked(post.isLiked), [post.isLiked]);
+  useEffect(() => {
+    const element = cardRef.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        onView(post.id);
+        observer.disconnect();
+      }
+    }, { threshold: 0.35 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [post.id, onView]);
   useEffect(() => {
     if (commentsOpen && !post.commentsLoaded) onLoadComments(post.id);
   }, [commentsOpen, post.commentsLoaded, post.id, onLoadComments]);
@@ -328,7 +343,7 @@ function PostCard({
   };
 
   return (
-    <article className="box post">
+    <article ref={cardRef} className="box post">
       <header>
         <Avatar initials={post.initials} color={post.color} avatarUrl={post.avatarUrl} />
         <div><h3>{post.name}</h3><p className="soft">{post.role}</p><p className="soft">{post.time}</p></div>
@@ -508,6 +523,10 @@ export default function Home() {
     }
   };
 
+  const recordPostView = useCallback((postId: string) => {
+    void apiRequest("/posts/" + postId + "/view", { method: "POST" }).catch(() => undefined);
+  }, []);
+
   const likePost = async (postId: string, liked: boolean) => {
     try {
       await apiRequest("/posts/" + postId + "/like", { method: liked ? "POST" : "DELETE" });
@@ -677,6 +696,7 @@ export default function Home() {
                 onReportComment={(id) => void reportComment(id)}
                 onReshare={(postItem) => resharePost(postItem)}
                 onLoadComments={(id) => void loadComments(id)}
+                onView={recordPostView}
                 notify={notify}
               />
             ))}
