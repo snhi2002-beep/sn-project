@@ -364,3 +364,9 @@ main{display:grid;gap:12px}
 .layout.layout-guest main{grid-column:1}
 .layout.layout-guest .right{grid-column:2}
 @media(max-width:1000px){.layout.layout-guest{grid-template-columns:minmax(0,1fr)}.layout.layout-guest .right{display:none}}
+
+.feed-error{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-color:#e8b8b2;background:#fff7f5;color:#9b2c20;font-size:14px}
+.feed-error button{flex:none;padding:7px 12px;border:1px solid #d99a92;border-radius:6px;background:#fff;color:#8d2b21;font-size:13px;font-weight:600}
+.feed-error button:hover{background:#fff0ed}
+.actions button:disabled{opacity:.6;cursor:wait}
+@media(max-width:520px){.feed-error{align-items:flex-start;flex-direction:column}}
