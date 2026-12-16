@@ -306,3 +306,6 @@ pnpm --filter api test
 ```
 
 Use a dedicated test database; the suite removes its test users when it finishes.
+
+
+For multiple API instances, configure a shared rate-limit store, a Socket.IO Redis adapter, and a shared online-presence store. The current local Socket.IO presence registry is in-memory and is intended for a single API instance.
