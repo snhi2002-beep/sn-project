@@ -34,6 +34,8 @@ COOKIE_SAME_SITE=lax
 
 For Gmail-based password recovery, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM` in `apps/api/.env`. Use a Google App Password, not your normal Google account password. Do not commit either `.env` file.
 
+For production, use HTTPS and set `COOKIE_SECURE=true`. Keep `COOKIE_SAME_SITE=lax` when the frontend and API share the same site. When they are on different sites, set `COOKIE_SAME_SITE=none`; the API requires `COOKIE_SECURE=true` with that setting. Make sure `CORS_ORIGINS` contains the exact deployed frontend origin, without a trailing slash.
+
 ## Install and migrate
 
 Run these commands from the repository root (not from `apps/web`):
