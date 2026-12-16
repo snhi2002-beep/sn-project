@@ -106,6 +106,7 @@ export function MessageCenter() {
     useState<Conversation[]>(initialConversations);
   const messageEndRef = useRef<HTMLDivElement>(null);
   const draftRef = useRef<HTMLTextAreaElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
 
   const selectedConversation = conversations.find(
     (conversation) => conversation.id === selectedId,
@@ -125,6 +126,29 @@ export function MessageCenter() {
     if (!open) return;
     messageEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [open, selectedId, selectedConversation?.messages.length]);
+
+  useEffect(() => {
+    if (!open || !selectedId) return;
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === selectedId && conversation.unread > 0
+          ? { ...conversation, unread: 0 }
+          : conversation,
+      ),
+    );
+  }, [open, selectedId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        launcherRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
 
   useEffect(() => {
     if (!open || !selectedConversation) return;
@@ -184,6 +208,7 @@ export function MessageCenter() {
   return (
     <div className="message-center">
       <button
+        ref={launcherRef}
         className="message-launcher"
         type="button"
         aria-expanded={open}
