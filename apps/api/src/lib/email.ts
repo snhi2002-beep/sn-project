@@ -12,7 +12,11 @@ function getTransporter(): nodemailer.Transporter | null {
       host: env.smtpHost,
       port: env.smtpPort,
       secure: env.smtpSecure,
-      ...(env.smtpUser ? { auth: { user: env.smtpUser, pass: env.smtpPass ?? "" } } : {}),
+      // Port 587 uses STARTTLS. Refuse to send credentials over plaintext.
+      requireTLS: !env.smtpSecure,
+      ...(env.smtpUser && env.smtpPass
+        ? { auth: { user: env.smtpUser, pass: env.smtpPass } }
+        : {}),
     });
   }
   return transporter;
