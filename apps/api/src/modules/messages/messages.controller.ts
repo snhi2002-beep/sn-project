@@ -87,10 +87,15 @@ export async function updateMessage(req: Request, res: Response): Promise<Respon
     requireUserId(req),
     input.content,
   );
+  emitConversationEvent(message.conversationId, "message:updated", message);
   return res.json({ success: true, data: { message } });
 }
 
 export async function deleteMessage(req: Request, res: Response): Promise<Response> {
-  await service.deleteMessage(req.params.messageId, requireUserId(req));
+  const result = await service.deleteMessage(req.params.messageId, requireUserId(req));
+  emitConversationEvent(result.conversationId, "message:deleted", {
+    conversationId: result.conversationId,
+    messageId: req.params.messageId,
+  });
   return res.json({ success: true, message: "Message deleted." });
 }
