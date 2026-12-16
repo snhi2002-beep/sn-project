@@ -1,12 +1,10 @@
-import { log } from "@repo/logger";
-
 import { createApp } from "./app.ts";
 import { env } from "./config/env.ts";
 
 const app = createApp();
 const server = app.listen(env.port, () => {
-  log(`Workbench API listening on http://localhost:${env.port}`);
-  log(`Health check: http://localhost:${env.port}/api/v1/health`);
+  console.info(`Workbench API listening on http://localhost:${env.port}`);
+  console.info(`Health check: http://localhost:${env.port}/api/v1/health`);
 });
 
 server.on("error", (error: NodeJS.ErrnoException) => {
@@ -20,7 +18,7 @@ function shutdown(signal: NodeJS.Signals): void {
   if (isShuttingDown) return;
   isShuttingDown = true;
 
-  log(`${signal} received. Closing HTTP server...`);
+  console.info(`${signal} received. Closing HTTP server...`);
 
   server.close((error) => {
     if (error) {
@@ -29,7 +27,7 @@ function shutdown(signal: NodeJS.Signals): void {
       return;
     }
 
-    log("HTTP server closed.");
+    console.info("HTTP server closed.");
   });
 }
 
