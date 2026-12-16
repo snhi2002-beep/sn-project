@@ -100,14 +100,18 @@ export async function listPosts(input: {
   const data = hasMore ? rows.slice(0, input.limit) : rows;
 
   return {
-    items: data.map(({ likes, _count, tags, originalPost, ...post }) => ({
-      ...post,
-      likeCount: _count.likes,
-      commentCount: _count.comments,
-      isLiked: Boolean(likes?.length),
-      tags: tags.map((item) => item.tag),
-      reshareOf: originalPost,
-    })),
+    items: data.map((row) => {
+      const { _count, tags, originalPost, ...post } = row;
+      const likes = "likes" in row ? row.likes : [];
+      return {
+        ...post,
+        likeCount: _count.likes,
+        commentCount: _count.comments,
+        isLiked: likes.length > 0,
+        tags: tags.map((item) => item.tag),
+        reshareOf: originalPost,
+      };
+    }),
     nextCursor: hasMore ? data[data.length - 1]?.id ?? null : null,
   };
 }
