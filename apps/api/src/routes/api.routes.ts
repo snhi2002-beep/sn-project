@@ -39,7 +39,7 @@ apiRouter.get("/hello/:name", (req, res) => {
     success: true,
     message: "Greeting generated successfully.",
     data: {
-      message: \`Hello, \${name}!\`,
+      message: `Hello, ${name}!`,
     },
   });
 });
